@@ -49,6 +49,22 @@ function targetPath(root: string, url: string): string {
   if (!target.startsWith(resolve(root) + sep)) throw new Error(`Escaping URL: ${url}`);
   return target;
 }
+// Inline local @import rules so browsers fetch one stylesheet instead of a request waterfall.
+export async function bundleCss(file: string, seen: string[] = []): Promise<string> {
+  if (seen.includes(file)) throw new Error(`Circular stylesheet import: ${file}`);
+  const css = await readFile(file,'utf8');
+  let out = '';
+  let last = 0;
+  for (const match of css.matchAll(/@import\s+url\(\s*(["'])(\.{1,2}\/[^"']+)\1\s*\)\s*;[ \t]*\n?/g)) {
+    out += css.slice(last,match.index);
+    out += await bundleCss(join(dirname(file),match[2]!),[...seen,file]);
+    if (!out.endsWith('\n')) out += '\n';
+    last = match.index + match[0].length;
+  }
+  out += css.slice(last);
+  if (/@import\b/.test(out)) throw new Error(`Unsupported stylesheet import in ${file}`);
+  return out;
+}
 export async function prepare(site: string, destination: string, cacheFile?: string): Promise<void> {
   if(process.env.NODE_ENV === 'production' || process.env.OPTIMIZE_SEARCH === 'true') throw new Error('Legacy optional Chinese search segmentation is outside the native compatibility contract');
   // Refuse to overwrite an earlier build or accidentally stage into source.
@@ -59,6 +75,8 @@ export async function prepare(site: string, destination: string, cacheFile?: str
   await cp(join(native,'hugo.json'),join(destination,'hugo.json'));
   for (const dir of ['content','data','static']) await mkdir(join(destination,dir));
   for (const dir of ['css','js']) await cp(join(site,'src',dir),join(destination,'static',dir),{recursive:true});
+  const stylesheet = join(destination,'static','css','main.css');
+  await writeFile(stylesheet, await bundleCss(stylesheet));
   const source = join(site,'src');
   const articles: Article[] = [];
   for (const name of (await files(source)).filter(n => n.endsWith('.md') && !/^(_includes|_11ty)\//.test(n))) {
