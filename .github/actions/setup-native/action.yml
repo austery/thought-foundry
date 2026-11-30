@@ -15,9 +15,9 @@ runs:
         set -euo pipefail
         tool_dir="$(mktemp -d "$RUNNER_TEMP/native-hugo.XXXXXX")"
         cd "$tool_dir"
-        archive=hugo_extended_0.165.0_linux-amd64.tar.gz
-        curl --fail --location --retry 3 --output "$archive" "https://github.com/gohugoio/hugo/releases/download/v0.165.0/$archive"
-        curl --fail --location --retry 3 --output checksums.txt https://github.com/gohugoio/hugo/releases/download/v0.165.0/hugo_0.165.0_checksums.txt
+        archive=hugo_extended_0.170.1_linux-amd64.tar.gz
+        curl --fail --location --retry 3 --output "$archive" "https://github.com/gohugoio/hugo/releases/download/v0.170.1/$archive"
+        curl --fail --location --retry 3 --output checksums.txt https://github.com/gohugoio/hugo/releases/download/v0.170.1/hugo_0.170.1_checksums.txt
         awk -v archive="$archive" '$2 == archive {print}' checksums.txt > selected-checksum.txt
         test -s selected-checksum.txt
         sha256sum --check selected-checksum.txt

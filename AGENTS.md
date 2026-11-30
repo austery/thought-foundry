@@ -26,7 +26,7 @@ when cleaning experiment output. This repository has no Python runtime.
 
 ## Local commands
 
-Use Node 22.19.0 (`.nvmrc`), pnpm 10.14.0, and Hugo extended 0.165.0.
+Use Node 22.19.0 (`.nvmrc`), pnpm 10.14.0, and Hugo extended 0.170.1.
 
 ```sh
 pnpm install --frozen-lockfile

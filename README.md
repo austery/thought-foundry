@@ -9,7 +9,7 @@ the personal blog.
 
 ## Get started
 
-Install Node 22.19.0, pnpm 10.14.0 and Hugo extended 0.165.0, then initialize
+Install Node 22.19.0, pnpm 10.14.0 and Hugo extended 0.170.1, then initialize
 the separate content checkout and install the pinned dependencies:
 
 ```sh
