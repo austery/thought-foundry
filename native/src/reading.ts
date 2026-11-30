@@ -56,6 +56,6 @@ export function finishReadingPage(html: string): string {
   const navigation = headings.length < 2 ? '' : `<details class="article-outline" data-pagefind-ignore${headings.length<=8?' open':''}><summary>${headings.length} 节</summary><nav aria-label="本文章节">${outline(headings)}</nav></details>`;
   result = result.replace('<!-- reader-outline -->',navigation);
   result = result.replace(/<!-- reader-toc:start -->([\s\S]*?)<!-- reader-toc:end -->/, (_,toc: string)=>headings.length<2?'':toc);
-  result = result.replace(/<!-- reader-original:start -->([\s\S]*?)<!-- reader-original:end -->/, (_,control: string)=>hasOriginal?control:'');
+  result = result.replace(/<!-- reader-original:start -->([\s\S]*?)<!-- reader-original:end -->/g, (_,tools: string)=>hasOriginal?tools:'');
   return result;
 }

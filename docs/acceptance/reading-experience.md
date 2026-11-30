@@ -149,3 +149,12 @@ tests, full build, the targeted regression browser script (including the series
 heading), and the original general browser acceptance script passed on the
 final production sources. Both standards and specification follow-up reviews
 reported no verified remaining findings. Browser runs recorded no page errors.
+
+## 2026-11-30 change
+
+By owner decision, the site no longer generates the copy-full-text and
+download-Markdown controls or the raw Markdown files at `/reader/*.md`. A local
+full build on 2026-11-30 measured the exports at 504.6 MB (decimal) in 12,269
+files, about 28% of the output.
+The original-language toggle remains available on articles with original
+disclosures.

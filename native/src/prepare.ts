@@ -1,6 +1,6 @@
 import { publishedPodcastKey, podcastRedirects } from './podcast-publication.js';
-import { createHash } from 'node:crypto';
 import { finishReadingPage } from './reading.js';
+import { escapeProseReferenceDefinitions } from './markdown.js';
 import { createXDiscovery } from './x-discovery.js';
 import { readX } from './x-reading.js';
 import { readFile, writeFile, mkdir, cp, stat, readdir, rename } from 'node:fs/promises';
@@ -49,6 +49,22 @@ function targetPath(root: string, url: string): string {
   if (!target.startsWith(resolve(root) + sep)) throw new Error(`Escaping URL: ${url}`);
   return target;
 }
+// Inline local @import rules so browsers fetch one stylesheet instead of a request waterfall.
+export async function bundleCss(file: string, seen: string[] = []): Promise<string> {
+  if (seen.includes(file)) throw new Error(`Circular stylesheet import: ${file}`);
+  const css = await readFile(file,'utf8');
+  let out = '';
+  let last = 0;
+  for (const match of css.matchAll(/@import\s+url\(\s*(["'])(\.{1,2}\/[^"']+)\1\s*\)\s*;[ \t]*\n?/g)) {
+    out += css.slice(last,match.index);
+    out += await bundleCss(join(dirname(file),match[2]!),[...seen,file]);
+    if (!out.endsWith('\n')) out += '\n';
+    last = match.index + match[0].length;
+  }
+  out += css.slice(last);
+  if (/@import\b/.test(out)) throw new Error(`Unsupported stylesheet import in ${file}`);
+  return out;
+}
 export async function prepare(site: string, destination: string, cacheFile?: string): Promise<void> {
   if(process.env.NODE_ENV === 'production' || process.env.OPTIMIZE_SEARCH === 'true') throw new Error('Legacy optional Chinese search segmentation is outside the native compatibility contract');
   // Refuse to overwrite an earlier build or accidentally stage into source.
@@ -59,6 +75,8 @@ export async function prepare(site: string, destination: string, cacheFile?: str
   await cp(join(native,'hugo.json'),join(destination,'hugo.json'));
   for (const dir of ['content','data','static']) await mkdir(join(destination,dir));
   for (const dir of ['css','js']) await cp(join(site,'src',dir),join(destination,'static',dir),{recursive:true});
+  const stylesheet = join(destination,'static','css','main.css');
+  await writeFile(stylesheet, await bundleCss(stylesheet));
   const source = join(site,'src');
   const articles: Article[] = [];
   for (const name of (await files(source)).filter(n => n.endsWith('.md') && !/^(_includes|_11ty)\//.test(n))) {
@@ -74,11 +92,6 @@ export async function prepare(site: string, destination: string, cacheFile?: str
     if (!['','post.njk','book-note.njk','base.njk','default.njk'].includes(text(meta.layout))) throw new Error(`Unsupported layout ${text(meta.layout)}: ${name}`);
     if (xReading) meta.title = `${xReading.author} · ${xReading.date.slice(0,10) || '日期未知'} · ${xReading.kind === 'DAILY_COLLECTION' ? `${xReading.entries.length} 条帖子` : xReading.kind === 'ARTICLE' ? '长文' : '帖子'}`;
     const dates = xReading ? {date:xReading.date ? new Date(xReading.date).toISOString() : '',dateLabel:xReading.date.slice(0,10) || '日期未知'} : dateValues(meta,name,(await stat(join(source,name))).birthtime);
-    if (layout === 'post.njk') {
-      const exports = join(destination,'static','reader');
-      await mkdir(exports,{recursive:true});
-      await writeFile(join(exports,`${createHash('sha256').update(name).digest('hex')}.md`),raw);
-    }
     articles.push({xReading,id:`d${articles.length}`, source:name, url:`/${name.replace(/\.md$/,'').replace(/\/index$/,'')}/`,
       ...dates, meta, body:parsed.content, kind:name.split('/')[1] ?? '', layout,
       links:{tags:[],speakers:[],categories:[],projects:[],areas:[]}, speakerLink:'', related:[]});
@@ -121,7 +134,8 @@ export async function prepare(site: string, destination: string, cacheFile?: str
     const rendered: unknown = /\{[{%]/.test(article.body) ? await liquid.parseAndRender(article.body,context) : article.body;
     if (typeof rendered !== 'string') throw new Error(`Invalid Liquid result: ${article.source}`);
     if (rendered !== article.body) preprocessed.push(article.source);
-    await page(article.url,{view:'article',articleid:article.id,pagetitle:text(article.meta.title)},escapeShortcodes(rendered));
+    const body = escapeProseReferenceDefinitions(escapeShortcodes(rendered));
+    await page(article.url,{view:'article',articleid:article.id,pagetitle:text(article.meta.title)},body);
   }
   const articleUrls = new Set(articles.map(article => article.url));
   for (const redirect of await podcastRedirects(source)) {
