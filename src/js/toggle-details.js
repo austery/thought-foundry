@@ -16,26 +16,4 @@ document.addEventListener('DOMContentLoaded', () => {
     originals.forEach(d => d.addEventListener('toggle', update));
     update();
   }
-  const copy = document.getElementById('copy-md-button');
-  const status = document.getElementById('reader-status');
-  const fallback = document.getElementById('copy-fallback');
-  if (!(copy instanceof HTMLButtonElement) || !status || !(fallback instanceof HTMLTextAreaElement)) return;
-  copy.hidden = false;
-  copy.addEventListener('click', async () => {
-    copy.disabled = true;
-    try {
-      const response = await fetch(copy.dataset.markdown || '');
-      if (!response.ok) throw new Error('Download failed');
-      const markdown = await response.text();
-      try {
-        await navigator.clipboard.writeText(markdown);
-        status.textContent = '已复制全文 Markdown';
-        fallback.hidden = true;
-      } catch {
-        fallback.value = markdown; fallback.hidden = false; fallback.focus(); fallback.select();
-        status.textContent = '无法自动复制，请复制下方已选中的全文，或下载 Markdown。';
-      }
-    } catch { status.textContent = '全文读取失败，请重试或使用下载 Markdown 链接。'; }
-    finally { copy.disabled = false; }
-  });
 });

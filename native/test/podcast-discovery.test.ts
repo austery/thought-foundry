@@ -92,8 +92,10 @@ test('Podcast articles use ordinary discovery, reader provenance and real filter
   }
   const archive = JSON.parse(await readFile(join(stage,'data/archive.json'),'utf8')) as {articles: Record<string, {source: string}>};
   assert.ok(!JSON.stringify(archive).includes('UnadoptedMarker'));
-  const exports = (await files(join(output,'reader'))).filter(name=>name.endsWith('.md'));
-  for (const file of exports) assert.doesNotMatch(await readFile(join(output,'reader',file),'utf8'),/UnadoptedMarker|InternalMarker/);
+  await assert.rejects(access(join(output,'reader')),{code:'ENOENT'});
+  for (const file of await files(output)) {
+    assert.doesNotMatch(await readFile(join(output,file),'utf8'),/UnadoptedMarker|InternalMarker/,file);
+  }
 });
 
 test('replacing the same article file preserves its URL and one discoverable result', async()=>{

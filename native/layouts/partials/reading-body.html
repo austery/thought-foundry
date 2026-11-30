@@ -11,7 +11,6 @@
     {{- $body = replace $body . $unwrapped -}}
   {{- end -}}
 {{- end -}}
-{{- $original := gt (len (findRE `data-original="(?:en|und)"` $body)) 0 -}}
 {{- $label := "英文原文" -}}
 {{- if findRE `data-original="und"` $body -}}{{- $label = "原文" -}}{{- end -}}
-{{- return (dict "html" ($body | safeHTML) "hasOriginal" $original "originalLabel" $label) -}}
+{{- return (dict "html" ($body | safeHTML) "originalLabel" $label) -}}

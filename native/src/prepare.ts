@@ -1,5 +1,4 @@
 import { publishedPodcastKey, podcastRedirects } from './podcast-publication.js';
-import { createHash } from 'node:crypto';
 import { finishReadingPage } from './reading.js';
 import { createXDiscovery } from './x-discovery.js';
 import { readX } from './x-reading.js';
@@ -92,11 +91,6 @@ export async function prepare(site: string, destination: string, cacheFile?: str
     if (!['','post.njk','book-note.njk','base.njk','default.njk'].includes(text(meta.layout))) throw new Error(`Unsupported layout ${text(meta.layout)}: ${name}`);
     if (xReading) meta.title = `${xReading.author} · ${xReading.date.slice(0,10) || '日期未知'} · ${xReading.kind === 'DAILY_COLLECTION' ? `${xReading.entries.length} 条帖子` : xReading.kind === 'ARTICLE' ? '长文' : '帖子'}`;
     const dates = xReading ? {date:xReading.date ? new Date(xReading.date).toISOString() : '',dateLabel:xReading.date.slice(0,10) || '日期未知'} : dateValues(meta,name,(await stat(join(source,name))).birthtime);
-    if (layout === 'post.njk') {
-      const exports = join(destination,'static','reader');
-      await mkdir(exports,{recursive:true});
-      await writeFile(join(exports,`${createHash('sha256').update(name).digest('hex')}.md`),raw);
-    }
     articles.push({xReading,id:`d${articles.length}`, source:name, url:`/${name.replace(/\.md$/,'').replace(/\/index$/,'')}/`,
       ...dates, meta, body:parsed.content, kind:name.split('/')[1] ?? '', layout,
       links:{tags:[],speakers:[],categories:[],projects:[],areas:[]}, speakerLink:'', related:[]});
