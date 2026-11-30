@@ -20,6 +20,15 @@ test('reader header, outline, original controls and search exclusions render tog
   await writeFile(join(site,'src/content/notes/Short.md'), doc('## Only heading\n\nShort'));
   await writeFile(join(site,'src/content/notes/Long.md'), doc(Array.from({length:9}, (_,i)=>`## Section ${i}\n\nBody`).join('\n\n')));
   await writeFile(join(site,'src/content/notes/Excluded.md'), doc(body, 'exclude: true\n'));
+  const transcriptBody = [
+    '[Speaker 0]: 中文句子一。',
+    '[Speaker 0]: 中文句子二。',
+    '<details><summary>Original English</summary>\n[Speaker 0]:  english words\n</details>',
+    'A later [Speaker 0] mention.',
+    '[ref]: https://example.com/',
+    '[link][ref]',
+  ].join('\n\n');
+  await writeFile(join(site,'src/content/notes/Transcript.md'), doc(transcriptBody));
   const stage = join(root,'stage'), output = join(root,'output');
   await prepare(site,stage);
   execFileSync('hugo',['--source',stage,'--destination',output],{stdio:'pipe'});
@@ -59,4 +68,15 @@ test('reader header, outline, original controls and search exclusions render tog
   const excluded=await page('Excluded');
   assert.equal(excluded('[data-pagefind-body], [data-pagefind-filter]').length,0);
   assert.equal(excluded('#content-body[data-pagefind-ignore]').length,1);
+  const transcript = await page('Transcript');
+  const transcriptParagraphs = transcript('[data-pagefind-body] .article-body > p').map((_, el) => transcript(el).text()).get();
+  assert.deepEqual(transcriptParagraphs, [
+    '[Speaker 0]: 中文句子一。',
+    '[Speaker 0]: 中文句子二。',
+    'A later [Speaker 0] mention.',
+    'link',
+  ]);
+  assert.match(transcript('.article-body details').text(), /\[Speaker 0\]:  english words/);
+  assert.equal(transcript('.article-body a[href^="%E"]').length, 0);
+  assert.equal(transcript('.article-body a[href="https://example.com/"]').text(), 'link');
 });
