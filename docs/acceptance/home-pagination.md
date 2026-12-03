@@ -32,9 +32,8 @@ the [approved design](../architecture/information-platform-design.md).
 
 ## Fixed-content comparison
 
-Baseline: site commit `3705b7d605e727881d4c5f6a45aa42a74df24685`, output
-`.native-build/run-Sr73hZ/public`. Candidate: `.native-build/run-71JyLh/public`.
-Both use content `adf91fd2c9296d5d1d941291b96b55ee81d43a25`.
+Baseline site commit: `3705b7d605e727881d4c5f6a45aa42a74df24685`. Both builds use
+content `adf91fd2c9296d5d1d941291b96b55ee81d43a25`.
 
 | Measure | Before pagination | After pagination |
 | --- | ---: | ---: |

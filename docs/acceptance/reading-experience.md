@@ -55,10 +55,8 @@ Fixed input: content commit `adf91fd2c9296d5d1d941291b96b55ee81d43a25`.
 The content checkout remained clean; the root checkout's pre-existing gitlink
 change was deliberately excluded from this task's commits.
 
-Baseline: `cd6fd629e`, build `.native-build/run-EIj1f6/public`.
-Corpus comparison: `.native-build/run-iQ2U4s/public`.
-Final build: `.native-build/run-guuzFF/public`; the only subsequent production
-change is the shared list filter event (`keyup` to `input`). The final build
+Baseline site commit: `cd6fd629e`. After the fixed-corpus comparison, the
+shared list filter was changed from the `keyup` event to `input`. The final build
 and full test suite were rerun after that change.
 
 - All 12,618 original routes remain. The candidate has 12,648 routes: 29 day
@@ -137,8 +135,8 @@ closed original; and an enlarged-text related-series bookmark. Both X anchor
 formats clear the header at 390, 768, 769, 820, 992, 993, 1180, 1280 and 1440px,
 at 100% and 200% text (36 combinations). Desktop minimum link height is 44px.
 
-The fixed-corpus comparison against the original baseline was rerun on
-`.native-build/run-jHPt5Q/public`: all previous route, metadata, export-byte and
+The fixed-corpus comparison against the original baseline was rerun after the
+review fixes. All previous route, metadata, export-byte and
 saved-X-text checks passed, with only the same documented malformed-source
 correction. The subsequent change is confined to compatibility scrolling for
 series headings. Logs and browser results use the `review-fix-*` prefix under

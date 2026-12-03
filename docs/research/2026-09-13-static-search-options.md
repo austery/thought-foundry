@@ -10,7 +10,7 @@ Start with exact-phrase controls, relevance evaluation, and a small explicit ali
 
 ## Verified local query audit
 
-The existing local output `.native-build/run-oOLPbb/public` was served on loopback and queried through its actual Pagefind browser API. This is a different snapshot from the user's screenshot: education returned 2,470 here, versus 2,690 in the screenshot. No production query-count equivalence is claimed.
+The September 13 local build was served on loopback and queried through its actual Pagefind browser API. This is a different snapshot from the user's screenshot: education returned 2,470 here, versus 2,690 in the screenshot. No production query-count equivalence is claimed.
 
 | Query | Matching pages |
 | --- | ---: |
@@ -23,7 +23,7 @@ The 1,868 compound-query result IDs exactly equal the intersection of the separa
 
 All 2,470 education results have distinct URLs and contain the literal word in indexed text. Of those pages, 117 have it in the title, 370 in summary or insight, and 1,763 contain at most three occurrences. These are descriptive proxies, not human relevance labels. The evidence supports a distinction between an article's main subject and an incidental mention, rather than duplicate excerpts inflating this local count.
 
-Raw audit data is preserved in `evidence/2026-09-13-pagefind-query-audit.json`. The scratch reproduction scripts and browser results are in `.native-build/search-investigation/`; these use the existing index, not a new build.
+Raw audit data is preserved in `evidence/2026-09-13-pagefind-query-audit.json`. The audit used the existing index from that build.
 
 ## Supported Pagefind improvements
 
