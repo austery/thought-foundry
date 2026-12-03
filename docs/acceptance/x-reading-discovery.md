@@ -53,7 +53,7 @@ Initial review compared `6fd86c5...44cb9955a`; fixes were reviewed in the workin
 
 ## Evidence and limits
 
-The [machine-readable corpus comparison](evidence/x-reading-comparison.json) records the route inventory and equality checks. Local browser scripts, match data and screenshots are retained under `.native-build/x-discovery-evidence/`.
+Local comparison results, browser scripts, match data and screenshots are retained under `.native-build/x-discovery-evidence/`.
 
 This is local full-corpus and browser acceptance, not production deployment acceptance or a remote performance benchmark. No provider calls, media downloads, embeddings, thread reconstruction, or content changes were introduced. Merge and deployment remain separate actions.
 
@@ -65,7 +65,7 @@ The CSS now applies scroll margins to both `.x-post-heading` search destinations
 
 Fresh fixed-toolchain checks and all 22 tests pass. The full follow-up build succeeds with 12,348 pages and 10,526 indexed pages. No template, parser, content, or index configuration changed in this follow-up; the earlier full-corpus equality results are retained rather than claimed as a new comparison run.
 
-Actual Futu search-result clicks were repeated after font readiness. Assertions require the heading and first matching sentence to clear the header by at least 8px, with the complete first sentence inside the viewport. Existing saved-post anchors also passed at each width.
+Actual Futu search-result clicks were repeated after font readiness at a viewport height of 900px. Assertions require the heading and first matching sentence to clear the header by at least 8px, with the complete first sentence inside the viewport. Existing saved-post anchors also passed at each width.
 
 | Viewport width | Header bottom | Heading top | First sentence top–bottom |
 | --- | --- | --- | --- |
@@ -75,4 +75,4 @@ Actual Futu search-result clicks were repeated after font readiness. Assertions 
 | 769 | 245.94px | 287.86px | 367.31–391.31px |
 | 390 | Static header | 16.08px | 95.53–119.53px |
 
-The [raw viewport measurements](evidence/x-reading-anchor-visibility.json) accompany the table above. The local evidence also includes a browser script and a visually inspected screenshot. Desktop landing acceptance is now complete for these tested Chrome viewport sizes. No merge or deployment was performed.
+The local evidence includes the raw viewport measurements, a browser script and a visually inspected screenshot. Desktop landing acceptance is now complete for these tested Chrome viewport sizes. No merge or deployment was performed.

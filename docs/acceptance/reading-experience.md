@@ -135,8 +135,8 @@ closed original; and an enlarged-text related-series bookmark. Both X anchor
 formats clear the header at 390, 768, 769, 820, 992, 993, 1180, 1280 and 1440px,
 at 100% and 200% text (36 combinations). Desktop minimum link height is 44px.
 
-The [fixed-corpus comparison against the original baseline](evidence/reading-experience-review.json)
-was rerun after the review fixes. All previous route, metadata, export-byte and
+The fixed-corpus comparison against the original baseline was rerun after the
+review fixes. All previous route, metadata, export-byte and
 saved-X-text checks passed, with only the same documented malformed-source
 correction. The subsequent change is confined to compatibility scrolling for
 series headings. Logs and browser results use the `review-fix-*` prefix under
