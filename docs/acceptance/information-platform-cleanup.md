@@ -25,8 +25,7 @@ has been withdrawn. See [the corrected design](../architecture/information-platf
 - Baseline and candidate `pnpm build`: passed on the same local content checkout,
   `adf91fd2c9296d5d1d941291b96b55ee81d43a25`. The pre-existing submodule pointer
   difference is not part of this PR's site-code changes.
-- Baseline output: `.native-build/run-i7vMPN/public`.
-- Candidate output: `.native-build/run-Sr73hZ/public`.
+- [Machine-readable comparison and retired route inventory](evidence/information-platform-cleanup.json).
 - Generated routes: 12,348 to 12,268. Exactly 80 removed routes, all in the approved
   retired families; no added routes. No links to retired route families found in
   the generated HTML route set.

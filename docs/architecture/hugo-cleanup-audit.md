@@ -69,7 +69,7 @@ Former `.scratch/hugo-build-comparison/` notes were moved to
 - The pre-cleanup native renderer and final root build consumed the same untouched
   local content checkout. Both generated 23,265 files, including 11,170 HTML
   pages and 9,529 indexed pages. Every output file had an identical SHA-256;
-  no missing, added, or changed files. Baseline code came from the pre-cleanup
+  no missing, added, or changed files. See the [comparison result](evidence/hugo-cleanup-output-comparison.json). Baseline code came from the pre-cleanup
   Git snapshot; both builds read the same remaining source paths after the
   inert legacy templates were removed. This is a local fixed-snapshot cleanup
   comparison, not a new measurement against current remote content.

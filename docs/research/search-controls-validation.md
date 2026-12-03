@@ -22,7 +22,17 @@ When heading anchors are unavailable, a small adapter uses the pinned Pagefind v
 - Real module failure: abort the initial `/pagefind/pagefind.js` request, restore network, click Reload Search. A second module request succeeds, preserving query and phrase mode, yielding 78 matches and ten cards.
 - Independent reviewer also aborted a real `.pf_fragment` request and verified reload recovery to ten cards and 2,690 education matches.
 
-Compact machine-readable results are in `evidence/search-controls/`. Local reproduction scripts and screenshots are in `.native-build/search-investigation/` (not required for production).
+Compact machine-readable results are in [the search controls evidence directory](evidence/search-controls/).
+To repeat the fragment comparison, use Pagefind 1.5.2 indexes built on the same
+staged content with baseline and candidate templates:
+
+```sh
+node docs/research/evidence/search-controls/compare-fragments.mjs BASELINE_INDEX CANDIDATE_INDEX
+```
+
+Pass the two `public/pagefind` directories. The comparison checks URL coverage,
+indexed text, result metadata, and anchors while allowing filter data to differ.
+The original browser scripts and screenshots are retained locally.
 
 ## Independent review
 
