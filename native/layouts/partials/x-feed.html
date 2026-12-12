@@ -1,7 +1,8 @@
 {{ $d := hugo.Data.xdiscovery }}{{ $feed := index $d.feeds (int .Params.feedindex) }}
 <div class="x-reading" data-pagefind-ignore>
-  <header class="x-heading"><h1>{{ $feed.title }}</h1><p>按原发时间浏览 · 时间显示为 Toronto 当地时间</p></header>
-  <nav class="x-authors" aria-label="X 来源"><a href="/x/" {{ if not $feed.authorId }}aria-current="page"{{ end }}>全部来源</a>
+  <header class="x-heading"><h1>{{ $feed.title }}</h1><p>按最近一条的原发时间浏览 · 时间显示为 Toronto 当地时间</p></header>
+  <nav class="x-authors" aria-label="X 来源"><a href="/x/" {{ if and (not $feed.authorId) (not (hasPrefix $feed.url "/x/long/")) }}aria-current="page"{{ end }}>全部来源</a>
+    <a href="/x/long/" {{ if hasPrefix $feed.url "/x/long/" }}aria-current="page"{{ end }}>全部长文</a>
     {{ range $d.authors }}<a href="{{ .url }}" {{ if eq .id $feed.authorId }}aria-current="page"{{ end }}>{{ .name }}（{{ .count }}）</a>{{ end }}
   </nav>
   {{ if $feed.authorId }}<p><a href="/search/?author={{ $feed.authorId }}">搜索这位来源的原文</a></p>{{ end }}

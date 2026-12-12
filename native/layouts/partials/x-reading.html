@@ -1,5 +1,5 @@
 {{ $a := index hugo.Data.archive.articles .Params.articleid }}{{ $x := $a.xReading }}{{ $view := index hugo.Data.xdiscovery.reading .Params.articleid }}
-<div class="x-reading" {{ if not $a.meta.exclude }}data-pagefind-body{{ else }}data-pagefind-ignore{{ end }}>
+<div class="x-reading x-full-text" {{ if not $a.meta.exclude }}data-pagefind-body{{ else }}data-pagefind-ignore{{ end }}>
   <header class="x-heading">
     <p class="x-eyebrow">𝕏 原文阅读 · {{ if eq $x.kind "DAILY_COLLECTION" }}每日合集{{ else if eq $x.kind "ARTICLE" }}长文{{ else }}帖子{{ end }}</p>
     <h1 data-pagefind-meta="title">{{ $a.meta.title }}</h1>

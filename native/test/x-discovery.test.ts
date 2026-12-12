@@ -7,6 +7,59 @@ function article(id:string,authorId='99',kind='POST',extra:Partial<XEntry>={},ex
  const entry:XEntry={id,author:'Author',handle:'author',published:'2026-09-19T04:00:00Z',saved:'2026-09-20T00:00:00Z',source:`https://x.com/author/status/${id}`,status:'UNVERIFIED',media:'NOT_ARCHIVED',context:'PARTIAL',body:`Body ${id}`,gaps:'Missing context',related:[],...extra};
  return {id:`a${id}`,source:`content/clippings/x/${id}.md`,url:`/content/clippings/x/${id}/`,date:'2026-09-19',dateLabel:'2026-09-19',meta:{exclude},body:'',kind:'clippings',layout:'x-original',links:{tags:[],speakers:[],categories:[],projects:[],areas:[]},speakerLink:'',related:[],xReading:{authorId,author:entry.author,kind,date:'2026-09-19',entries:[entry]}};
 }
+function reply(id:string, parent:string, extra:Partial<XEntry>={}, author='99') {
+ return article(id,author,'POST',{related:[{label:`REPLY_TO: x:post:${parent}`,url:`https://x.com/i/status/${parent}`}],...extra});
+}
+
+test('group before pagination and enter a cross-day thread at the selected reply',()=>{
+ const first=reply('10','9',{published:'2026-09-17T14:00:00Z'});
+ const middle=reply('11','10',{published:'2026-09-18T14:00:00Z',body:'文'.repeat(300)});
+ const latest=reply('12','11',{published:'2026-09-20T14:00:00Z'});
+ const rest=Array.from({length:19},(_,i)=>article(String(100+i)));
+ const d=createXDiscovery([middle, latest, ...rest, first]);
+ const feed=d.feeds[0]!;
+ assert.equal(feed.cards.length,20);
+ assert.equal(feed.next,'');
+ assert.equal(feed.cards[0]!.id,'10');
+ assert.equal(feed.cards[0]!.thread?.count,3);
+ assert.equal(feed.cards[0]!.long,true);
+ assert.equal(d.feeds.find(f=>f.url==='/x/long/')!.cards[0]!.id,'11');
+ assert.deepEqual(d.redirects,[{from:'/x/page/2/',to:'/x/archive/'},{from:'/x/authors/99/page/2/',to:'/x/authors/99/'}]);
+ assert.equal(d.authors[0]!.count,22);
+ const thread=d.threads[0]!;
+ assert.equal(thread.missingParent,true);
+ assert.deepEqual(thread.cards.map(c=>c.id),['10','11','12']);
+ assert.equal(d.days[0]!.cards[0]!.thread?.url,'/x/threads/10/#x-post-12');
+ assert.equal(d.reading.a11!.cards[0]!.thread?.url,'/x/threads/10/#x-post-11');
+ assert.equal(d.reading.a11!.cards[0]!.url,'/content/clippings/x/11/#x-post-11');
+});
+
+test('keep sibling branches separate and use visible daily evidence on duplicate originals',()=>{
+ const daily=reply('2','1');
+ daily.id='daily'; daily.url='/daily/'; daily.xReading!.kind='DAILY_COLLECTION';
+ const duplicate=article('2');
+ const sibling=reply('3','1',{related:[{label:'REPLIES_TO: x:post:1',url:'https://x.com/i/status/1'}]});
+ const d=createXDiscovery([sibling,reply('4','2'),article('1'),daily,duplicate]);
+ const cards=d.threads[0]!.cards;
+ assert.deepEqual(cards.map(c=>c.id),['1','2','4','3']);
+ assert.deepEqual(cards[0]!.replies,['2','3']);
+ assert.equal(cards[1]!.branch,1);
+ assert.equal(cards[3]!.branch,2);
+ assert.equal(cards[3]!.parent,'1');
+ assert.equal(cards[1]!.url,'/content/clippings/x/2/#x-post-2');
+});
+
+test('ignore quotes, hidden parents, other speakers, conflicting targets and cycles',()=>{
+ const other=reply('3','1',{},'88');
+ const hidden=article('2','99','POST',{},true);
+ const conflict=reply('7','1',{related:['1','3'].map(id=>({label:`REPLY_TO: x:post:${id}`,url:'https://x.com/'}))});
+ const quote=article('9','99','POST',{related:[{label:'QUOTES: x:post:1',url:'https://x.com/'}]});
+ const d=createXDiscovery([article('1'),hidden,other,reply('4','2'),reply('5','6'),reply('6','5'),conflict,reply('8','7'),quote]);
+ assert.deepEqual(d.threads,[]);
+ assert.equal(d.feeds[0]!.cards.length,8);
+ assert.equal(d.reading.a2!.cards[0]!.thread,undefined);
+});
+
 test('feeds paginate, isolate authors, retain unknown dates and exclude hidden material',()=>{
  const all=Array.from({length:22},(_,i)=>article(String(100+i)));
  all.push(article('900','88'),article('901','99','POST',{published:'unknown'}),article('902','99','POST',{},true));

@@ -155,6 +155,12 @@ export async function prepare(site: string, destination: string, cacheFile?: str
   for (const [view,url,title] of [
     ['about','/about/','关于本站'],['search','/search/','搜索'],['debug-series','/debug-series/',''],
   ]) await page(url!,{view,pagetitle:title});
+  for (const {from,to} of discovery.redirects) {
+    await page(from,{view:'redirect',redirectto:to,redirectlabel:'前往历史记录'});
+  }
+  for (const [index,thread] of discovery.threads.entries()) {
+    await page(thread.url,{view:'x-thread',threadindex:index,pagetitle:`${thread.cards[0]!.author} · 连续帖`});
+  }
   for (const [index,feed] of discovery.feeds.entries()) {
     if (feed.url === '/x/' && discovery.days.length) await page('/x/',{view:'x-day',dayindex:0,pagetitle:'X 阅读'});
     else await page(feed.url,{view:'x-feed',feedindex:index,pagetitle:feed.title});
