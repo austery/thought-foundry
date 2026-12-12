@@ -1,14 +1,29 @@
 {{ $c := .card }}{{ $preview := .preview }}
-<article class="x-entry" data-author="{{ $c.authorId }}" data-long="{{ $c.long }}" {{ if not $preview }}id="x-post-{{ $c.id }}"{{ end }}>
+<article class="x-entry" data-author="{{ $c.authorId }}" data-long="{{ $c.long }}" {{ if not $preview }}id="x-post-{{ $c.id }}"{{ else if $c.thread }}id="x-card-{{ $c.thread.root }}"{{ end }}>
   {{ if not $preview }}<span id="x-post-heading-{{ $c.id }}" class="x-post-anchor" aria-hidden="true"></span>{{ end }}
   <header>{{ if $c.authorUrl }}<a href="{{ $c.authorUrl }}"><strong>{{ $c.author }}</strong></a>{{ else }}<strong>{{ $c.author }}</strong>{{ end }} {{ with $c.handle }}<span class="x-muted">@{{ . }}</span>{{ end }}
     <div {{ if not $preview }}id="x-post-time-{{ $c.id }}"{{ end }} class="x-post-heading">{{ if $c.instant }}<time datetime="{{ $c.instant }}">{{ $c.timeLabel }}</time>{{ else }}{{ $c.timeLabel }}{{ end }}</div>
     <a class="x-outbound" href="{{ $c.source }}" target="_blank" rel="noopener noreferrer">原帖 ↗</a>
   </header>
   <div class="x-entry-content">
-    {{ if $preview }}<div class="x-original-text x-preview-text">{{ $c.body }}</div><a href="{{ $c.url }}">保存的原文{{ if $c.long }} · 长文{{ end }}</a>
+    {{ with $c.branch }}<p class="x-gap">分支 {{ . }} · <a href="#x-post-{{ $c.parent }}">返回分叉处</a></p>{{ end }}
+    {{ with $c.thread }}
+      <div class="x-thread-link" data-pagefind-ignore>
+        <a href="{{ .url }}">连读 {{ .count }} 条</a>
+        {{ if $preview }}<span class="x-muted">最近更新 {{ .updated }}</span>{{ end }}
+      </div>
+    {{ end }}
+    {{ if $preview }}<div class="x-original-text{{ if $c.long }} x-preview-text{{ end }}">{{ $c.body }}</div><a href="{{ $c.url }}">保存的原文{{ if and $c.long (not $c.thread) }} · 长文{{ end }}</a>
     {{ else }}<div class="x-original-text">{{ $c.body }}</div>{{ end }}
     <footer>
+      {{ if $.inThread }}
+        <nav class="x-thread-nav">
+          {{ with $c.parent }}<a href="#x-post-{{ . }}">↑ 上文</a>{{ end }}
+          {{ if gt (len $c.replies) 1 }}<span>此处分支</span>{{ end }}
+          {{ range $i, $id := $c.replies }}<a href="#x-post-{{ $id }}">{{ if gt (len $c.replies) 1 }}分支 {{ add $i 1 }}{{ else }}下一条 ↓{{ end }}</a>{{ end }}
+          <a href="{{ $c.url }}">保存的原文</a>
+        </nav>
+      {{ end }}
       {{ if or (ne $c.status "UNVERIFIED") (ne $c.media "NOT_ARCHIVED") (ne $c.context "PARTIAL") }}
       <p class="x-status">{{ if ne $c.status "UNVERIFIED" }}{{ if eq $c.status "CHECKED" }}正文已核对{{ else }}正文核对状态：{{ $c.status }}{{ end }}{{ end }}{{ if ne $c.media "NOT_ARCHIVED" }} 媒体状态：{{ $c.media }}{{ end }}{{ if ne $c.context "PARTIAL" }} 上下文状态：{{ $c.context }}{{ end }}</p>{{ end }}
       {{ with $c.contextLinks }}<div class="x-related">{{ range . }}<a href="{{ .url }}">{{ .label }}</a>{{ end }}</div>{{ end }}

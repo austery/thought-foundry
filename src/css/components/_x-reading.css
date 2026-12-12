@@ -12,6 +12,25 @@
 .x-original-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1.0625rem; line-height: 1.8; letter-spacing: .01em; margin-bottom: 16px; }
 .x-preview-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .x-entry-content { min-width: 0; }
+.x-entry[hidden], .x-filters[hidden] { display: none; }
+.x-full-text .x-entry { display: block; }
+.x-full-text .x-entry header, .x-thread-nav, .x-thread-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  margin-bottom: 14px;
+  font-size: .875rem;
+}
+.x-full-text .x-original-text { font-size: 1.125rem; line-height: 1.9; }
+.x-thread-link a { font-weight: 600; }
+.x-reading .x-entry:target, .x-gap {
+  border-inline-start: 3px solid currentColor;
+  padding-inline-start: 16px;
+}
+.x-thread .x-entry { padding-block: 32px; }
+.x-thread-nav a { text-underline-offset: .25em; }
+.x-thread .x-heading { margin-bottom: 18px; }
 .x-related a { display: block; }
 .x-pagination, .x-authors, .x-filters { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 20px; margin: 20px 0; font-size: .875rem; }
 .x-pagination details { margin: 0; }

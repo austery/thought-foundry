@@ -68,6 +68,13 @@ provenance fields to identify its origin. A rendered Markdown article is not
 necessarily a byte-for-byte copy of the original subtitle text. Existing folder
 names remain part of public URLs; moving an article between them changes its URL.
 
+X reading groups saved replies from the same numeric account before pagination.
+Open a thread from a day, author, archive or original page. The link highlights
+the selected post. A day lists only posts from that Toronto date. The thread
+can span several dates. Branches link to their shared parent. Missing earlier
+posts remain gaps. The `/x/long/` feed lists Articles and posts over 280 Unicode
+code points. Search still indexes the original pages only.
+
 For regular articles, `speaker` is the source identity displayed as "来源" and
 used for source browsing/search; it may name a channel, publication, or community.
 `source` is the original-material URL displayed as "原文". Legacy `author: Lei`

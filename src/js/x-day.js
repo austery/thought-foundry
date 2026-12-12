@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (visible) count++;
     });
     status.hidden = false;
-    status.textContent = count ? `显示 ${count} 条原文` : '这一天没有符合筛选条件的原文。';
+    status.textContent = count ? `显示 ${count} 项` : '这一天没有符合筛选条件的原文。';
   };
   source.addEventListener('change', update);
   long?.addEventListener('change', update);
