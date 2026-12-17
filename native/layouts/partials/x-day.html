@@ -1,19 +1,73 @@
-{{ $d := hugo.Data.xdiscovery }}{{ $day := index $d.days (int .Params.dayindex) }}
-<div class="x-reading" data-pagefind-ignore>
-  <header class="x-heading"><p class="x-eyebrow">X 阅读</p><h1>{{ $day.date }}</h1><p>{{ len $day.cards }} 项 · 同一串回复合并显示 · 时间显示为 Toronto 当地时间</p></header>
-  <nav class="x-pagination" aria-label="日期导航">
-    {{ with $day.previous }}<a href="{{ . }}">较早一天</a>{{ end }}{{ with $day.next }}<a href="{{ . }}">较新一天</a>{{ end }}
-    <details><summary>选择日期</summary><ul>{{ range $d.days }}<li><a href="{{ .url }}" {{ if eq .date $day.date }}aria-current="date"{{ end }}>{{ .date }}</a></li>{{ end }}</ul></details>
-    <a href="/x/long/">全部长文</a>
-    <a href="/x/archive/">历史记录（含日期未知）</a>
-  </nav>
-  {{ $long := where $day.cards "long" true }}
-  <div class="x-filters" hidden>
-    <label>来源 <select id="x-source-filter"><option value="">全部来源</option>{{ range $d.authors }}{{ if where $day.cards "authorId" .id }}<option value="{{ .id }}">{{ .name }}</option>{{ end }}{{ end }}</select></label>
-    {{ if $long }}<label><input id="x-long-filter" type="checkbox">含长文（{{ len $long }}）</label>{{ end }}
+{{- $d := hugo.Data.xdiscovery -}}
+{{- $day := index $d.days (int .Params.dayindex) -}}
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ .Params.pagetitle }}</title>
+  <script src="/js/theme-toggle.js"></script>
+  <link rel="stylesheet" href="/css/x-day.css">
+  <script defer src="/js/x-day.js"></script>
+</head>
+<body data-pagefind-ignore>
+<div id="shell" data-date="{{ $day.date }}">
+  <header>
+    <a class="brand" href="/x/">{{ partial "icon.html" "book" }} X Reader</a>
+    <a class="tiny" href="/">首页</a>
+    <a class="push" href="/search/" aria-label="搜索">{{ partial "icon.html" "search" }}</a>
+    <button id="theme-toggle" aria-label="切换阅读主题">{{ partial "icon.html" "theme" }}</button>
+  </header>
+  <div class="layout">
+    <aside>
+      <div id="modes" hidden>
+        <button data-mode="day">每日阅读 <small>{{ len $day.cards }}</small></button>
+        <button data-mode="unread">当日未读 <small></small></button>
+        <button data-mode="saved">我的收藏 <small></small></button>
+      </div>
+      <a id="resume" hidden>继续阅读 ↗</a>
+      <details>
+        <summary>选择日期</summary>
+        <div class="dates">{{ range $d.days }}<a href="{{ .url }}" {{ if eq .date $day.date }}aria-current="date"{{ end }}>{{ .date }}</a>{{ end }}</div>
+      </details>
+      <div class="desktop"><a href="/x/long/">全部长文</a> · <a href="/x/archive/">历史记录</a></div>
+      <div id="authors" hidden></div>
+      <div class="desktop note">{{ partial "x-status.html" . }}进度和收藏仅存于当前浏览器。</div>
+    </aside>
+    <main>
+      <div class="top">
+        <h1>{{ $day.date }}</h1><small>多伦多时间</small>
+        <span class="push"></span>
+        {{ with $day.previous }}<a aria-label="较早一天" href="{{ . }}">‹</a>{{ end }}
+        {{ with $day.next }}<a aria-label="较新一天" href="{{ . }}">›</a>{{ end }}
+      </div>
+      <select hidden aria-label="当日作者" id="x-source-filter">
+        <option value="">全部作者</option>
+        {{ range $d.authors }}{{ with where $day.cards "authorId" .id }}
+          {{ $a := index . 0 }}<option value="{{ $a.authorId }}">{{ $a.author }} ({{ len . }})</option>
+        {{ end }}{{ end }}
+      </select>
+      <nav hidden aria-label="阅读类型">
+        {{ range slice "阅读" "全部" "长文" "连读" "回复" }}
+          <button>{{ . }}<small></small></button>
+        {{ end }}
+      </nav>
+      <section id="timeline">
+        {{ range $day.cards }}{{ partial "x-day-card.html" . }}{{ end }}
+      </section>
+      <section hidden id="bookmarks" aria-label="跨日期收藏"></section>
+      <div class="end">
+        <span role="status" id="count"></span>
+        <button hidden id="finish">本组标为已读</button>
+        <button hidden id="replies">查看回复</button>
+        {{ with $day.previous }}<a href="{{ . }}">阅读前一天 →</a>{{ end }}
+        <div class="mobile"><a href="/x/long/">全部长文</a> · <a href="/x/archive/">历史记录</a></div>
+        <small>阅读视图收起独立回复，长文与连读可重叠。进度和收藏仅存于当前浏览器。</small>
+        <div class="mobile">{{ partial "x-status.html" . }}</div>
+      </div>
+    </main>
   </div>
-  {{ partial "x-status.html" . }}
-  <p id="x-filter-status" hidden role="status" aria-live="polite"></p>
-  {{ range $day.cards }}{{ partial "x-card.html" (dict "card" . "preview" true) }}{{ end }}
 </div>
-<script src="/js/x-day.js" defer></script>
+<div role="status" id="msg"></div>
+</body>
+</html>
