@@ -1,0 +1,7 @@
+{{ if or (ne .status "UNVERIFIED") (ne .media "NOT_ARCHIVED") (ne .context "PARTIAL") }}
+  <small class="x-status">
+    {{ if eq .status "CHECKED" }}正文已核对{{ else if ne .status "UNVERIFIED" }}正文核对状态：{{ .status }}{{ end }}
+    {{ if ne .media "NOT_ARCHIVED" }} 媒体状态：{{ .media }}{{ end }}
+    {{ if ne .context "PARTIAL" }} 上下文状态：{{ .context }}{{ end }}
+  </small>
+{{ end }}

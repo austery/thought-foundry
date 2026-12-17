@@ -63,7 +63,7 @@ export function groupThreads(cards: XCard[]) {
     });
   }
 
-  // The newest member sets list position. Only show text from the current scope.
+  // The newest member sets list position. The preview stays in scope; explicit expansion shows the full saved thread.
   function collapse(items: XCard[]): XCard[] {
     const groups = new Map<string, XCard>();
     for (const card of items) {

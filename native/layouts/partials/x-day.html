@@ -21,7 +21,7 @@
   <div class="layout">
     <aside>
       <div id="modes" hidden>
-        <button data-mode="day">每日阅读 <small>{{ len $day.cards }}</small></button>
+        <button data-mode="day">每日阅读 <small>共 {{ len $day.cards }}</small></button>
         <button data-mode="unread">当日未读 <small></small></button>
         <button data-mode="saved">我的收藏 <small></small></button>
       </div>
@@ -43,8 +43,8 @@
       </div>
       <select hidden aria-label="当日作者" id="x-source-filter">
         <option value="">全部作者</option>
-        {{ range $d.authors }}{{ with where $day.cards "authorId" .id }}
-          {{ $a := index . 0 }}<option value="{{ $a.authorId }}">{{ $a.author }} ({{ len . }})</option>
+        {{ range $author := $d.authors }}{{ with where $day.cards "authorId" $author.id }}
+          <option value="{{ $author.id }}">{{ $author.name }} ({{ len . }})</option>
         {{ end }}{{ end }}
       </select>
       <nav hidden aria-label="阅读类型">

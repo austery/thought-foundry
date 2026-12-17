@@ -52,7 +52,11 @@ test('X originals render in the site shell with exact text, anchors, search meta
  await writeFile(join(content,'reply.md'),reply('124'));
  await writeFile(join(content,'branch.md'),reply('125'));
  await writeFile(join(content,'standalone.md'),reply('126')
+   .replace('Context status: PARTIAL','Context status: UNKNOWN')
    .replaceAll('x:post:123','x:post:999').replace('2026-09-13T07','2026-09-12T07'));
+ await writeFile(join(content,'namesake.md'),doc.replaceAll('99','77').replaceAll('123','712')
+   .replace('2026-09-13T07','2026-09-11T07'));
+ await writeFile(join(content,'older.md'),reply('128').replace('2026-09-13T07','2026-09-10T07'));
  const expanded=join(root,'expanded'),out=join(root,'thread-output');
  await prepare(site,expanded);
  execFileSync('hugo',['--source',expanded,'--destination',out],{stdio:'pipe'});
@@ -60,20 +64,27 @@ test('X originals render in the site shell with exact text, anchors, search meta
  const thread=load(await readFile(join(out,'x/threads/123/index.html'),'utf8'));
  assert.equal(thread('.x-thread[data-pagefind-ignore]').length,1);
  assert.equal(thread('[data-pagefind-body]').length,0);
- assert.equal(thread('.x-entry').length,3);
+ assert.equal(thread('.x-entry').length,4);
  assert.equal(thread('#x-post-124 .x-original-text').text(),body);
  assert.equal(thread('#x-post-124 script').length,0);
  assert.equal(thread('#x-post-123 a[href="#x-post-125"]').length,1);
- assert.match(thread('#x-post-125 .x-gap').text(),/分支 2/);
+ assert.match(thread('#x-post-125 .x-gap').text(),/分支 3/);
  const replyPage=load(await readFile(join(out,'content/clippings/x/daily/99/reply/index.html'),'utf8'));
  assert.equal(replyPage('#x-post-124 [data-pagefind-ignore] a[href="/x/threads/123/#x-post-124"]').length,1);
  const earlier=load(await readFile(join(out,'x/days/2026-09-12/index.html'),'utf8'));
  assert.equal(earlier('#x-card-126[data-reply=true]').length,1);
  assert.equal(earlier('.thread').length,0);
+ assert.match(earlier('#x-card-126 .x-status').text(),/上下文状态：UNKNOWN/);
+ assert.match(earlier('#x-card-126 .actions details').text(),/Post ID: 126/);
+ assert.match(earlier('#x-source-filter option[value="99"]').text(),/Fixture · 99/);
+ const crossDay=load(await readFile(join(out,'x/days/2026-09-10/index.html'),'utf8'));
+ assert.equal(crossDay('#x-card-123').attr('data-post'),'128');
+ assert.equal(crossDay('.thread #part-128').attr('data-day'),'2026-09-10');
+ assert.equal(crossDay('.thread #part-123').attr('data-day'),'2026-09-13');
  const grouped=load(await readFile(join(out,'x/index.html'),'utf8'));
  assert.equal(grouped('.x-entry').length,1);
  assert.equal(grouped('#x-card-123 a[href="/x/threads/123/#x-post-123"]').length,1);
- assert.equal(grouped('#x-card-123[data-reply=false] .thread .text').length,3);
+ assert.equal(grouped('#x-card-123[data-reply=false] .thread .text').length,4);
  assert.equal(grouped('#part-125 .text').text(),body);
  assert.equal(grouped('#part-125 a[href="#part-123"]').length,1);
  assert.equal(grouped('.thread script').length,0);

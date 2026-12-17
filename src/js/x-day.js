@@ -80,7 +80,7 @@
   }
   /** @param {Bookmark} item */
   function destination(item) {
-    return `/x/days/${item.date}/#${item.anchor}`;
+    return `/x/days/${item.date}/#x-card-${item.id}`;
   }
   /** @param {HTMLElement} card */
   function remember(card) {
@@ -118,6 +118,21 @@
     button.classList.toggle('active', active);
     button.setAttribute('aria-pressed', String(active));
   }
+  // The lead may change when a parent arrives. Match previously saved members
+  // by post ID, but keep activity on different Toronto dates independent.
+  /** @param {HTMLElement} card */
+  function memberIds(card) {
+    const ids = new Set([card.dataset.post || card.id]);
+    for (const part of card.querySelectorAll('.thread [data-day]')) {
+      if (part.getAttribute('data-day') === date) ids.add(part.id.slice('part-'.length));
+    }
+    return [...ids];
+  }
+  /** @param {HTMLElement} card */
+  const isRead = (card) => memberIds(card).some((id) => read.has(id));
+  /** @param {HTMLElement} card */
+  const savedIds = (card) => memberIds(card).filter((id) => saved.has(id));
+
   function update() {
     const bookmarks = mode === 'saved';
     get('timeline').hidden = bookmarks;
@@ -127,14 +142,12 @@
     el('h1').textContent = bookmarks ? '我的收藏' : date;
     el('.top small').hidden = bookmarks;
     modes.forEach((button) => select(button, button.dataset.mode === mode));
-    el('small', modes[1]).textContent = String(cards.filter((c) => !read.has(c.dataset.post)).length);
+    el('small', modes[1]).textContent = String(cards.filter((c) => !isRead(c)).length);
     el('small', modes[2]).textContent = String(saved.size);
     for (const button of elements('#authors button'))
       if (button instanceof HTMLButtonElement) select(button, source.value === button.value);
     const base = cards.filter(
-      (c) =>
-        (!source.value || source.value === c.dataset.author) &&
-        (mode !== 'unread' || !read.has(c.dataset.post)),
+      (c) => (!source.value || source.value === c.dataset.author) && (mode !== 'unread' || !isRead(c)),
     );
     tabs.forEach((button, i) => {
       select(button, tab === i);
@@ -142,14 +155,14 @@
     });
     const visible = new Set(base.filter(filters[tab] ?? Boolean));
     for (const card of cards) {
-      const id = card.dataset.post || card.id;
+      const bookmarked = savedIds(card).length > 0;
       card.hidden = !visible.has(card);
       const check = el('[data-read]', card);
-      check.textContent = read.has(id) ? '✓' : '○';
-      check.setAttribute('aria-label', read.has(id) ? '标为未读' : '标为已读');
+      check.textContent = isRead(card) ? '✓' : '○';
+      check.setAttribute('aria-label', isRead(card) ? '标为未读' : '标为已读');
       const star = el('[data-save]', card);
-      star.setAttribute('aria-label', saved.has(id) ? '取消收藏' : '收藏');
-      star.setAttribute('aria-pressed', String(saved.has(id)));
+      star.setAttribute('aria-label', bookmarked ? '取消收藏' : '收藏');
+      star.setAttribute('aria-pressed', String(bookmarked));
     }
     const count = bookmarks ? saved.size : visible.size;
     get('count').textContent = count ? `共 ${count} 条 · 已到末尾` : '暂无内容';
@@ -214,15 +227,25 @@
     const star = el('[data-save]', card);
     check.hidden = star.hidden = false;
     check.onclick = () => {
-      if (read.delete(id)) persist();
-      else {
+      if (isRead(card)) {
+        memberIds(card).forEach((member) => read.delete(member));
+        persist();
+      } else {
         read.add(id);
         remember(card);
       }
       update();
     };
     star.onclick = () => {
-      if (!saved.delete(id)) saved.set(id, record(card));
+      const matches = savedIds(card);
+      if (matches.length > 1) {
+        mode = 'saved';
+        choose(1);
+        notify('本串有多条收藏，请逐条管理');
+        return;
+      }
+      if (matches[0]) saved.delete(matches[0]);
+      else saved.set(id, record(card));
       persist();
       update();
     };
@@ -242,13 +265,17 @@
     }
     const thread = card.querySelector('.thread');
     if (thread instanceof HTMLDetailsElement)
-      thread.ontoggle = () => {
-        if (thread.open) remember(card);
+      el('summary', thread).onclick = () => {
+        if (!thread.open) remember(card);
       };
   }
 
   function reveal() {
-    const target = document.getElementById(location.hash.slice(1));
+    const fragment = location.hash.slice(1);
+    const post = /^x-card-(\d+)$/.exec(fragment)?.[1];
+    const target =
+      document.getElementById(fragment) || (post ? document.getElementById('part-' + post) : null);
+    if (!target && post) notify('这一天已找不到该推文');
     const card = target?.closest('.x-entry');
     if (!(card instanceof HTMLElement) || !(target instanceof HTMLElement)) return;
     mode = 'day';
@@ -258,7 +285,7 @@
     const thread = target.closest('.thread') || card.querySelector('.thread');
     if (thread instanceof HTMLDetailsElement) thread.open = true;
     const more = el('.more', card);
-    if (!more.hidden && more.getAttribute('aria-expanded') === 'false') more.click();
+    if (!thread && !more.hidden && more.getAttribute('aria-expanded') === 'false') more.click();
     target.scrollIntoView();
   }
   get('modes').hidden = false;
