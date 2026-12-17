@@ -1,4 +1,4 @@
-{{- if eq .Params.view "redirect" -}}{{ partial "redirect.html" . }}{{- else -}}
+{{- if eq .Params.view "redirect" -}}{{ partial "redirect.html" . }}{{- else if eq .Params.view "x-day" -}}{{ partial "x-day.html" . }}{{- else -}}
 {{- $raw := false -}}
 {{- if eq .Params.view "article" -}}
   {{- $article := index hugo.Data.archive.articles .Params.articleid -}}

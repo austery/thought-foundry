@@ -70,8 +70,12 @@ names remain part of public URLs; moving an article between them changes its URL
 
 X reading groups saved replies from the same numeric account before pagination.
 Open a thread from a day, author, archive or original page. The link highlights
-the selected post. A day lists only posts from that Toronto date. The thread
-can span several dates. Branches link to their shared parent. Missing earlier
+the selected post. Daily previews use the selected Toronto date.
+Expanding a thread shows the full saved conversation, which can span several dates.
+The browser stores bookmarks, reading position and read post IDs locally.
+Marking a card or a filtered group as read covers only its posts on the selected
+date. A new reply or backfilled parent on that date returns the card to Unread.
+Counts refer to cards, not individual replies. Branches link to their shared parent. Missing earlier
 posts remain gaps. The `/x/long/` feed lists Articles and posts over 280 Unicode
 code points. Search still indexes the original pages only.
 
