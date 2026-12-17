@@ -40,7 +40,7 @@ test('X originals render in the site shell with exact text, anchors, search meta
  assert.equal(feed('#shell').attr('data-date'),'2026-09-13');
  assert.equal(feed('#x-card-123[data-reply=false] [data-save][hidden]').length,1);
  assert.equal(feed('#timeline article[hidden]').length,0);
- assert.equal(feed('script[src="/js/x-day.js"]').length,1);
+ assert.equal(feed('script[type="module"][src="/js/x-day.js"]').length,1);
  const authors=JSON.parse(await readFile(join(output,'x-authors.json'),'utf8')) as {id:string;count:number}[];
  assert.deepEqual(authors.map(a=>[a.id,a.count]),[['99',1]]);
  assert.match(html('.x-status').text(),/尚未人工核对/);

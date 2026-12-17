@@ -1,3 +1,5 @@
+import { allRead, setRead } from './x-progress.mjs';
+
 // Keep the complete static timeline usable when scripts or storage are unavailable.
 (() => {
   const shell = document.querySelector('#shell[data-date]');
@@ -47,7 +49,7 @@
     typeof item.title === 'string';
   /** @type {Bookmark | undefined} */ let last;
   /** @type {Map<string, Bookmark>} */ const saved = new Map();
-  const read = new Set();
+  /** @type {Set<string>} */ const read = new Set();
   function loadProgress() {
     try {
       const state = JSON.parse(localStorage.getItem(key) || '{}');
@@ -129,7 +131,7 @@
     return [...ids];
   }
   /** @param {HTMLElement} card */
-  const isRead = (card) => memberIds(card).some((id) => read.has(id));
+  const isRead = (card) => allRead(read, memberIds(card));
   /** @param {HTMLElement} card */
   const savedIds = (card) => memberIds(card).filter((id) => saved.has(id));
 
@@ -168,7 +170,7 @@
     get('count').textContent = count ? `共 ${count} 条 · 已到末尾` : '暂无内容';
     get('finish').hidden = bookmarks || !visible.size;
     get('finish').onclick = () => {
-      visible.forEach((c) => read.add(c.dataset.post));
+      visible.forEach((card) => setRead(read, memberIds(card), true));
       const end = [...visible].at(-1);
       if (end) remember(end);
       update();
@@ -227,13 +229,10 @@
     const star = el('[data-save]', card);
     check.hidden = star.hidden = false;
     check.onclick = () => {
-      if (isRead(card)) {
-        memberIds(card).forEach((member) => read.delete(member));
-        persist();
-      } else {
-        read.add(id);
-        remember(card);
-      }
+      const markRead = !isRead(card);
+      setRead(read, memberIds(card), markRead);
+      if (markRead) remember(card);
+      else persist();
       update();
     };
     star.onclick = () => {
