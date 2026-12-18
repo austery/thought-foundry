@@ -47,7 +47,14 @@ Retired pages have no redirects. The localhost semantic-search entry is removed.
   Preserve date-descending ordering and exact-URL-ascending ties.
 - Provide previous/next links and current/total page numbers. Page 2 links back
   to `/`; the final page has no next link. Render an empty-state homepage for
-  an empty visible archive. Every visible article occurs once across these pages.
+  a feed with no eligible articles. Include each visible non-X article once.
+- As approved on 2026-12-18, omit all X originals before pagination. The
+  dedicated X reader covers posts, daily collections and articles. The long
+  feed also accepts posts over 280 characters, so length does not determine
+  homepage eligibility. Keep X originals searchable.
+- For the same content snapshot, redirect page numbers beyond the filtered
+  last page through the unfiltered last page to the filtered last page.
+  Use `/` when only one page remains.
 - Existing global search remains directly available. Search continues to index
   complete eligible article bodies and existing source filters, independent of
   homepage excerpts. Pagination works without JavaScript.

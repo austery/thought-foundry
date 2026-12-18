@@ -8,8 +8,16 @@ render one anchored card per post; standalone POST/ARTICLE
 (`original-literal-v1`) render one original. This does not generate summaries,
 change ingestion, publish content, or enable subscriptions.
 
-Use the existing header, navigation, theme, homepage and Pagefind. Derive display
-titles from author and collection/original date, retaining unknown dates as
+Keep the site navigation entry, theme support and Pagefind coverage. Since
+2026-12-18, all three X export kinds stay out of the homepage feed. The daily
+reader keeps its own controls and aligns with the article layout. See the
+[homepage and reader measurements](home-pagination.md#2026-12-18-x-reader-and-homepage).
+
+If every post in a daily collection also has a standalone export, X discovery
+can link only to those standalone copies. The collection itself remains
+available by direct URL and through search when eligible.
+
+Derive display titles from author and collection/original date, retaining unknown dates as
 unknown. Display original text literally, not as executable HTML. Keep source,
 original time, save time, checks, media/context status and known gaps visible.
 Decode only the producer's escaped literal fields; YAML author metadata remains

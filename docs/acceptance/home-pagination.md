@@ -2,7 +2,34 @@
 
 Date: 2026-09-25
 
-## Delivered behavior
+## 2026-12-18 X reader and homepage
+
+Filter X originals before slicing the feed into pages. Keep the X navigation
+entry and direct links. Surplus page URLs from the unfiltered feed redirect
+to the final populated page, or to the root for a single page.
+
+Local comparison of `930b2aac8` and `a4a953110` used content
+`c42acd237f0a01a3f11c2b29ce52c1d76af4f651`, Node 22.19.0, pnpm 10.14.0,
+Hugo 0.170.1 and Pagefind 1.5.2. Both builds ran prepare, Hugo, restore
+and Pagefind in separate temporary directories.
+
+- All 54 tests and the type check passed. The new tests failed on the old
+  behavior for an X-only feed and a 30-entry feed plus a post.
+- Compared every rendered homepage link in order with the baseline archive
+  minus 803 posts, 911 daily collections and 3 articles. The remaining 12,621
+  entries filled 421 pages. Pages 422 through 478 targeted page 421.
+- Both builds rendered 18,388 HTML pages. Route manifests, X discovery data,
+  X author data and HTML for `/x/` and `/x/long/` matched byte for byte.
+- Both indexed 14,338 pages with identical fragment filenames. Browser
+  searches returned 3,349 matches for OpenAI and 1,819 for ChatGPT in each
+  build, with an X original among the first 100 ChatGPT results.
+- Chromium loaded the unchanged daily page with the new stylesheet. At
+  1440, 1024 and 993 px, the 56 px header and 48 px gap placed the 976 px
+  layout at y=104, with a 700 px reading column. At 992 and 768 px the
+  column measured 680 px. At 390 and 320 px it measured 350 and 280 px.
+  No viewport overflowed horizontally. Content height follows the posts.
+
+## Original delivery (2026-09-25)
 
 The homepage and `/page/N/` contain at most 30 articles, with previous/next links
 and current/total page numbers. Home uses `/`; `/page/1/` is not generated. The
