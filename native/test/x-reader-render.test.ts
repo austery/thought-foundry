@@ -45,8 +45,9 @@ test('X originals render in the site shell with exact text, anchors, search meta
  assert.deepEqual(authors.map(a=>[a.id,a.count]),[['99',1]]);
  assert.match(html('.x-status').text(),/尚未人工核对/);
  const home=load(await readFile(join(output,'index.html'),'utf8'));
- assert.match(home('.home-layout').text(),/Fixture/);assert.doesNotMatch(home('.home-layout').html()||'',/excluded/);
- assert.equal(home('a[href*=unknown]').closest('li').find('time[datetime]').length,0);
+ assert.match(home('.home-layout').text(),/暂无内容/);
+ assert.equal(home('.home-layout li').length,0);
+ assert.equal(home('.main-nav a[href="/x/"]').length,1);
  assert.doesNotMatch(home.html(),/1970-01-01/);
  const reply=(id:string)=>doc.replace('x-post-123',`x-post-${id}`).replace('status/123',`status/${id}`).replace('</section>','<a href="https://x.com/i/status/123">REPLY_TO: x:post:123</a>\n</section>');
  await writeFile(join(content,'reply.md'),reply('124'));

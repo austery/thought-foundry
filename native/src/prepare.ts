@@ -143,14 +143,21 @@ export async function prepare(site: string, destination: string, cacheFile?: str
     await page(redirect.from,{view:'redirect',redirectto:redirect.to});
   }
   const homeSize = 30;
-  const homePages = Math.max(1, Math.ceil(model.descending.length / homeSize));
+  const homeIds = model.descending.filter(id => !model.articles[id]!.xReading);
+  const homePages = Math.max(1, Math.ceil(homeIds.length / homeSize));
+  const legacyPages = Math.ceil(model.descending.length / homeSize);
   const homeUrl = (number: number): string => number === 1 ? '/' : `/page/${number}/`;
   for (let number = 1; number <= homePages; number++) {
     await page(homeUrl(number), {
       view:'home', pagetitle:number === 1 ? 'The Learning Grove | Home' : `林间拾穗 · 第 ${number} 页`,
-      offset:(number - 1) * homeSize, size:homeSize, pagenumber:number, pagecount:homePages,
+      ids:homeIds.slice((number - 1) * homeSize, number * homeSize), pagenumber:number, pagecount:homePages,
       previous:number > 1 ? homeUrl(number - 1) : '', next:number < homePages ? homeUrl(number + 1) : '',
     });
+  }
+  // Keep bookmarks beyond the shorter feed reachable without adding empty pages.
+  for (let number = homePages + 1; number <= legacyPages; number++) {
+    await page(homeUrl(number), {view:'redirect', redirectto:homeUrl(homePages),
+      pagetitle:'首页分页已调整', redirectlabel:'前往最后一页'});
   }
   for (const [view,url,title] of [
     ['about','/about/','关于本站'],['search','/search/','搜索'],['debug-series','/debug-series/',''],

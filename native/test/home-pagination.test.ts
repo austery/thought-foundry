@@ -24,6 +24,20 @@ for (const count of [0, 30, 31, 61]) {
     }
     await writeFile(join(content, 'Excluded.md'), '---\n' + JSON.stringify({title:'Excluded', layout:'post.njk',
       date:'2026-09-26', exclude:true, speaker:'Hidden Source'}) + '\n---\n# Excluded');
+    if (count === 30) {
+      const post = {x_source:'x', x_kind:'POST', x_author_id:'99', x_material_id:'x:post:123',
+        x_source_url:'https://x.com/fixture/status/123', x_export_policy:'original-literal-v1',
+        x_original_published_at:'2026-09-30T00:00:00Z'};
+      await writeFile(join(content,'post.md'), `---
+${JSON.stringify(post)}
+---
+Original publication time: 2026-09-30T00:00:00Z
+Saved time: 2026-10-01T00:00:00Z
+Text status: UNVERIFIED
+Media status: NOT_ARCHIVED
+Context status: PARTIAL
+<pre>Post</pre><pre>Missing image</pre>`);
+    }
     const stage = join(root, 'stage');
     const output = join(root, 'public');
     await prepare(site, stage);
@@ -31,6 +45,10 @@ for (const count of [0, 30, 31, 61]) {
     await restore(stage, output);
     const html = async (url: string) => load(await readFile(join(output, url, 'index.html'), 'utf8'));
     const pageCount = Math.max(1, Math.ceil(count / 30));
+    if (count === 30) {
+      assert.equal((await html('page/2'))('link[rel="canonical"]').attr('href'), '/');
+      assert.equal((await html('content/notes/post'))('[data-pagefind-body]').length, 1);
+    }
     const seen: string[] = [];
     let url = '/';
     for (let number = 1; number <= pageCount; number++) {
@@ -58,7 +76,7 @@ for (const count of [0, 30, 31, 61]) {
     }
     assert.deepEqual(seen, Array.from({length:count}, (_, i) => `/content/notes/${String(i).padStart(3, '0')}/`));
     const routes = JSON.parse(await readFile(join(stage, 'routes.json'), 'utf8')) as {legacy:string}[];
-    assert.equal(routes.filter(r => r.legacy === '/' || /^\/page\/\d+\/$/.test(r.legacy)).length, pageCount);
+    assert.equal(routes.filter(r => r.legacy === '/' || /^\/page\/\d+\/$/.test(r.legacy)).length, pageCount + (count === 30 ? 1 : 0));
     assert.ok(!routes.some(r => r.legacy === '/page/1/'));
     if (count) {
       const article = await html('content/notes/000');
