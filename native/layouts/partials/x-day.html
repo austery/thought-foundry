@@ -1,23 +1,6 @@
 {{- $d := hugo.Data.xdiscovery -}}
 {{- $day := index $d.days (int .Params.dayindex) -}}
-<!doctype html>
-<html lang="zh-Hans">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ .Params.pagetitle }}</title>
-  <script src="/js/theme-toggle.js"></script>
-  <link rel="stylesheet" href="/css/x-day.css">
-  <script type="module" src="/js/x-day.js"></script>
-</head>
-<body data-pagefind-ignore>
 <div id="shell" data-date="{{ $day.date }}">
-  <header>
-    <a class="brand" href="/x/">{{ partial "icon.html" "book" }} X Reader</a>
-    <a class="tiny" href="/">首页</a>
-    <a class="push" href="/search/" aria-label="搜索">{{ partial "icon.html" "search" }}</a>
-    <button id="theme-toggle" aria-label="切换阅读主题">{{ partial "icon.html" "theme" }}</button>
-  </header>
   <div class="layout">
     <aside>
       <div id="modes" hidden>
@@ -34,7 +17,7 @@
       <div id="authors" hidden></div>
       <div class="desktop note">{{ partial "x-status.html" . }}进度和收藏仅存于当前浏览器。</div>
     </aside>
-    <main>
+    <div class="day-feed">
       <div class="top">
         <h1>{{ $day.date }}</h1><small>多伦多时间</small>
         <span class="push"></span>
@@ -65,9 +48,7 @@
         <small>阅读视图收起独立回复，长文与连读可重叠。进度和收藏仅存于当前浏览器。</small>
         <div class="mobile">{{ partial "x-status.html" . }}</div>
       </div>
-    </main>
+    </div>
   </div>
+  <div role="status" id="msg"></div>
 </div>
-<div role="status" id="msg"></div>
-</body>
-</html>
