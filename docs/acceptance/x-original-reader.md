@@ -103,3 +103,11 @@ four themes, saving and removing a bookmark, returning to daily reading
 and submitting a search worked. The desktop tabs started at y=56 after
 scrolling. The mobile tabs started at y=0. The browser checks loaded the
 final CSS directly after a spacing adjustment for bookmarks and mobile posts.
+
+The owner chose compact disclosure spacing with the shared header and colors.
+Loading the shared metadata panel styles initially increased the first visible
+post from 267 to 312 px. Chromium with the corrected reader stylesheet restored
+the post to 267 px, its source disclosure to 21 px and the date picker to
+37 px at desktop width. Compared with the original reader, date, source and
+thread disclosures matched in top margin, left and bottom padding and left
+border width, open and closed, at 390 and 1440 px.

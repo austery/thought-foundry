@@ -315,11 +315,23 @@ aside button {
   }
 }
 
-summary {
+/* Keep metadata panel padding out of inline reader disclosures. */
+:where(#shell) details {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  margin: 0;
+  padding: 0;
+}
+.day-feed details[open] {
+  padding-bottom: 0;
+}
+details summary {
+  font: inherit;
   cursor: pointer;
   color: var(--mut);
 }
-summary:hover,
+details summary:hover,
 .thread summary,
 #resume,
 .dates [aria-current] {
@@ -331,6 +343,7 @@ summary:hover,
 }
 .dates a,
 aside details,
+aside details[open],
 #resume {
   display: block;
   padding: 6px 10px;
@@ -452,7 +465,8 @@ article:target {
   #modes small {
     margin: 0;
   }
-  aside details {
+  aside details,
+  aside details[open] {
     order: 1;
     margin-left: auto;
     padding: 4px;
