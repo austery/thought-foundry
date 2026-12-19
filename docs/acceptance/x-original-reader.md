@@ -84,3 +84,30 @@ The fixed-content full Hugo/URL-restoration rebuild produced 12,135 HTML files,
 all byte-identical to the pre-feedback candidate for this corpus. Pagefind was
 not rerun because its rendered HTML input is unchanged; boundary changes are
 covered by the expanded synthetic integration fixture.
+
+## Daily reader appearance (2026-12-18)
+
+The daily reader uses the same site brand, navigation, search form, theme
+switcher, typography and palette as the homepage. Keep reading filters and
+bookmarks within the reader. The sticky tabs sit below the site header on
+desktop and at the top when the mobile header scrolls away.
+
+Compared with f85259617 on content 7b1824612 using Hugo 0.170.1 and Pagefind
+1.5.2. Of 19,415 HTML files, only /x/ and 660 dated reader pages changed.
+The route manifest and discovery data matched. Both builds indexed 15,083
+pages with identical fragment filenames.
+
+Local Chromium checks covered widths from 320 to 1440 px (eight sizes).
+Header heights matched home throughout. At 390 and 1440 px, switching all
+four themes, saving and removing a bookmark, returning to daily reading
+and submitting a search worked. The desktop tabs started at y=56 after
+scrolling. The mobile tabs started at y=0. The browser checks loaded the
+final CSS directly after a spacing adjustment for bookmarks and mobile posts.
+
+The owner chose compact disclosure spacing with the shared header and colors.
+Loading the shared metadata panel styles initially increased the first visible
+post from 267 to 312 px. Chromium with the corrected reader stylesheet restored
+the post to 267 px, its source disclosure to 21 px and the date picker to
+37 px at desktop width. Compared with the original reader, date, source and
+thread disclosures matched in top margin, left and bottom padding and left
+border width, open and closed, at 390 and 1440 px.

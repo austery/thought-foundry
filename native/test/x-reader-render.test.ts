@@ -47,6 +47,10 @@ test('X originals render in the site shell with exact text, anchors, search meta
  const home=load(await readFile(join(output,'index.html'),'utf8'));
  assert.match(home('.home-layout').text(),/暂无内容/);
  assert.equal(home('.home-layout li').length,0);
+ assert.equal(feed('.site-header').html(),home('.site-header').html());
+ assert.equal(feed('link[href="/css/main.css"]').length,1);
+ assert.equal(feed('link[href="/css/x-day.css"]').length,1);
+ assert.equal(feed('#shell nav[aria-label="阅读类型"] button').length,5);
  assert.equal(home('.main-nav a[href="/x/"]').length,1);
  assert.doesNotMatch(home.html(),/1970-01-01/);
  const reply=(id:string)=>doc.replace('x-post-123',`x-post-${id}`).replace('status/123',`status/${id}`).replace('</section>','<a href="https://x.com/i/status/123">REPLY_TO: x:post:123</a>\n</section>');

@@ -13,11 +13,12 @@ import { allRead, setRead } from './x-progress.mjs';
   }
   /** @param {string} selector */
   const elements = (selector) =>
-    [...document.querySelectorAll(selector)].filter((node) => node instanceof HTMLElement);
+    [...shell.querySelectorAll(selector)].filter((node) => node instanceof HTMLElement);
   /** @param {string} id */
   const get = (id) => el('#' + id);
   const date = shell.dataset.date || '';
   const cards = elements('#timeline article');
+  const tabBar = el('nav', shell);
   const tabs = elements('nav button');
   const modes = elements('[data-mode]');
   const source = /** @type {HTMLSelectElement} */ (get('x-source-filter'));
@@ -140,7 +141,7 @@ import { allRead, setRead } from './x-progress.mjs';
     get('timeline').hidden = bookmarks;
     get('bookmarks').hidden = !bookmarks;
     if (bookmarks) showBookmarks();
-    source.hidden = get('authors').hidden = el('nav').hidden = bookmarks;
+    source.hidden = get('authors').hidden = tabBar.hidden = bookmarks;
     el('h1').textContent = bookmarks ? '我的收藏' : date;
     el('.top small').hidden = bookmarks;
     modes.forEach((button) => select(button, button.dataset.mode === mode));

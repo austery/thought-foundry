@@ -1,34 +1,17 @@
-* {
-  box-sizing: border-box;
+/* Daily reader controls share the site palette and sticky header offset. */
+#shell {
+  --g: var(--theme-accent);
+  --mut: var(--theme-text-tertiary);
+  --line: var(--theme-border-subtle);
+  --tint: var(--theme-accent-tint);
+  --paper: var(--theme-surface-page);
+  --side: var(--theme-surface-subtle);
+  font-size: 15px;
+  line-height: 1.65;
 }
-body {
-  margin: 0;
-  background: #f8f7f2;
-  color: #222d29;
-  font:
-    15px/1.65 system-ui,
-    'PingFang SC',
-    sans-serif;
-  --g: #126752;
-  --mut: #69756f;
-  --line: #dedfd6;
-  --tint: #e3ede4;
-  --paper: #f8f7f2;
-  --side: #f1f1e9;
-}
-[data-theme$='-dark'] body {
-  background: #191d1b;
-  color: #edece3;
-  --g: #9fceac;
-  --mut: #acb5ac;
-  --line: #383f39;
-  --tint: #2b4037;
-  --paper: #191d1b;
-  --side: #202522;
-}
-button,
-a,
-select {
+:where(#shell) button,
+:where(#shell) a,
+:where(#shell) select {
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -37,20 +20,20 @@ select {
   text-decoration: none;
   padding: 0;
 }
-button:hover,
-a:hover {
+:where(#shell) button:hover,
+:where(#shell) a:hover {
   color: var(--g);
   background: var(--tint);
 }
-button,
-select {
+:where(#shell) button,
+:where(#shell) select {
   border-radius: 8px;
 }
-button {
+:where(#shell) button {
   padding: 6px 9px;
 }
 
-svg {
+:where(#shell) svg {
   width: 19px;
   height: 19px;
   vertical-align: -4px;
@@ -60,15 +43,8 @@ svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-#shell {
-  max-width: 1440px;
-  padding: 0 max(8px, min(102px, calc((100vw - 976px) / 2)));
-  margin: auto;
-}
-header,
 .by,
-nav,
-.brand,
+:where(#shell) nav,
 .top {
   display: flex;
   align-items: center;
@@ -77,30 +53,11 @@ nav,
 .push {
   margin-left: auto;
 }
-header {
-  min-height: 56px;
-  border-bottom: 1px solid var(--line);
-}
-.brand {
-  font: bold 25px Georgia;
-  letter-spacing: -1px;
-}
-.brand svg {
-  width: 32px;
-  height: 32px;
-  color: var(--g);
-  stroke-width: 2;
-}
-.tiny,
-small,
+:where(#shell) small,
 .actions,
-header button,
-select {
+:where(#shell) select {
   font-size: 13px;
   color: var(--mut);
-}
-.tiny {
-  letter-spacing: 0.06em;
 }
 .layout {
   display: grid;
@@ -111,11 +68,11 @@ select {
 }
 aside {
   position: sticky;
-  top: 0;
+  top: var(--site-header-offset, 56px);
   align-self: start;
   padding: 0 20px 20px 0;
   border-right: 1px solid var(--line);
-  max-height: 100vh;
+  max-height: calc(100vh - var(--site-header-offset, 56px));
   overflow: auto;
 }
 aside button {
@@ -131,21 +88,19 @@ aside button {
   margin-left: auto;
 }
 
-main {
+.day-feed {
   max-width: 700px;
   padding-bottom: 80px;
   min-width: 0;
 }
-h1 {
-  font: 600 29px/1.4 system-ui;
+:where(#shell) h1 {
+  font-size: 1.875rem;
   margin: 0;
   letter-spacing: -1px;
 }
 .active {
   color: var(--g);
   font-weight: 600;
-}
-.active {
   background: var(--tint);
 }
 .saved svg {
@@ -166,38 +121,39 @@ h1 {
   flex: none;
   border-radius: 50%;
   font: bold 17px Georgia;
-  color: white;
-  background: #357669;
+  color: var(--paper);
+  background: var(--g);
 }
 
-nav {
+:where(#shell) nav {
   gap: 22px;
   margin-top: 19px;
   border-bottom: 1px solid var(--line);
   position: sticky;
-  top: 0;
+  top: var(--site-header-offset, 56px);
   background: var(--paper);
   z-index: 2;
 }
-nav button {
+:where(#shell) nav button {
   border-radius: 0;
   padding: 10px 0;
   color: var(--mut);
   white-space: nowrap;
   border-bottom: 3px solid transparent;
 }
-nav .active {
+:where(#shell) nav .active {
   background: none;
   border-color: var(--g);
 }
-nav small {
+:where(#shell) nav small {
   font-size: 11px;
   margin-left: 5px;
 }
-article {
+.day-feed article {
+  display: block;
   padding: 22px 0 20px;
   border-bottom: 1px solid var(--line);
-  scroll-margin-top: 57px;
+  scroll-margin-top: calc(var(--site-header-offset, 56px) + 64px);
 }
 .copy {
   margin-left: 42px;
@@ -266,31 +222,28 @@ article {
   padding: 5px;
 }
 .tone-3 .avatar {
-  background: #916582;
+  background: var(--theme-text-tertiary);
 }
 .by b a {
   color: inherit;
   padding: 0;
 }
-.brand + a {
-  margin-left: 10px;
-}
 
-select {
+:where(#shell) select {
   max-width: 135px;
   padding: 6px 0;
 }
-option {
-  color: #222;
-  background: white;
+:where(#shell) option {
+  color: var(--theme-text-primary);
+  background: var(--paper);
 }
 #msg {
   position: fixed;
   bottom: 25px;
   left: 50%;
   transform: translateX(-50%);
-  background: #184c40;
-  color: white;
+  background: var(--theme-text-primary);
+  color: var(--paper);
   border-radius: 20px;
   padding: 8px 18px;
   z-index: 5;
@@ -300,9 +253,6 @@ option {
   display: none;
 }
 @media (max-width: 992px) {
-  #shell {
-    padding: 0 32px;
-  }
   .layout {
     display: block;
     max-width: 680px;
@@ -315,37 +265,26 @@ option {
   .mobile {
     display: block;
   }
-  main {
+  .day-feed {
     margin: auto;
     padding-top: 15px;
-  }
-  header {
-    min-height: 52px;
-    gap: 2px;
-  }
-  .brand {
-    font-size: 21px;
-    gap: 6px;
-  }
-  .brand svg {
-    width: 26px;
   }
   .copy {
     margin: 0;
   }
-  h1 {
+  :where(#shell) h1 {
     font-size: 22px;
   }
   .top {
     gap: 2px;
   }
-  nav {
+  :where(#shell) nav {
     justify-content: space-between;
     gap: 3px;
     margin-top: 5px;
     font-size: 14px;
   }
-  nav small {
+  :where(#shell) nav small {
     margin-left: 3px;
   }
   .by {
@@ -364,7 +303,7 @@ option {
     font-size: 15.5px;
     line-height: 1.72;
   }
-  article {
+  .day-feed article {
     padding: 15px 0;
   }
   .actions {
@@ -374,22 +313,25 @@ option {
     width: 29px;
     height: 29px;
   }
-  header button {
-    padding: 7px;
-  }
-  .tiny {
-    font-size: 12px;
-  }
 }
 
-[hidden] {
-  display: none !important;
+/* Keep metadata panel padding out of inline reader disclosures. */
+:where(#shell) details {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  margin: 0;
+  padding: 0;
 }
-summary {
+.day-feed details[open] {
+  padding-bottom: 0;
+}
+details summary {
+  font: inherit;
   cursor: pointer;
   color: var(--mut);
 }
-summary:hover,
+details summary:hover,
 .thread summary,
 #resume,
 .dates [aria-current] {
@@ -401,6 +343,7 @@ summary:hover,
 }
 .dates a,
 aside details,
+aside details[open],
 #resume {
   display: block;
   padding: 6px 10px;
@@ -446,10 +389,10 @@ aside .desktop {
   font-size: 27px;
 }
 .tone-1 .avatar {
-  background: #aa623d;
+  background: var(--theme-text-secondary);
 }
 .tone-2 .avatar {
-  background: #526b91;
+  background: var(--theme-accent-hover);
 }
 .text a,
 .actions a,
@@ -475,7 +418,7 @@ aside .desktop {
   font-size: 13px;
 }
 .thread > div {
-  scroll-margin-top: 64px;
+  scroll-margin-top: calc(var(--site-header-offset, 56px) + 64px);
   padding: 10px 0;
 }
 .thread > div:target,
@@ -496,19 +439,6 @@ article:target {
 }
 #x-source-filter {
   display: none;
-}
-[data-theme^='steel'] body {
-  --g: #356990;
-  --tint: #e1eaf2;
-  --side: #eff3f5;
-  --paper: #f6f8fa;
-  background: var(--paper);
-}
-[data-theme='steel-dark'] body {
-  --g: #9bc9ea;
-  --tint: #253848;
-  --side: #192632;
-  --paper: #161f28;
 }
 @media (max-width: 992px) {
   aside {
@@ -535,7 +465,8 @@ article:target {
   #modes small {
     margin: 0;
   }
-  aside details {
+  aside details,
+  aside details[open] {
     order: 1;
     margin-left: auto;
     padding: 4px;
@@ -554,7 +485,7 @@ article:target {
     display: block;
     max-width: 95%;
   }
-  main {
+  .day-feed {
     padding-top: 6px;
   }
   .by b {
@@ -573,10 +504,5 @@ article:target {
   }
   .top h1 {
     font-size: 20px;
-  }
-}
-@media (max-width: 768px) {
-  #shell {
-    padding: 0 20px;
   }
 }

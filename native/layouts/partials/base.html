@@ -1,3 +1,4 @@
+{{- $daily := eq .Params.view "x-day" -}}
 <!DOCTYPE html>
 <html lang="zh-Hans">
   <head>
@@ -14,8 +15,13 @@
     <script src="/js/reading-anchors.js" defer></script>
     <link rel="stylesheet" href="/css/main.css" />
 
+    {{- if $daily }}
+      <link rel="stylesheet" href="/css/x-day.css" />
+      <script type="module" src="/js/x-day.js"></script>
+    {{ end }}
+
   </head>
-  <body>
+  <body{{ if $daily }} data-pagefind-ignore{{ end }}>
     <div class="page-wrapper">
 
       <header class="site-header">
@@ -50,7 +56,7 @@
       </header>
 
       <main class="site-content">
-        {{ partial "page.html" . }}
+        {{ if $daily }}{{ partial "x-day.html" . }}{{ else }}{{ partial "page.html" . }}{{ end }}
       </main>
 
       <footer class="site-footer">
