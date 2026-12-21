@@ -139,6 +139,32 @@ test('URL-only quote labels survive without inferring a local identity from a li
  assert.deepEqual(d.contexts,{});
  assert.deepEqual(d.threads,[]);
 });
+test('a saved legacy reply has a type but cannot create a parent or reveal an excluded path',()=>{
+ const visible=article('1'), hidden=article('3','99','POST',{},true);
+ const link={label:'REPLIES_TO: https://x.com/i/web/status/1',url:visible.url+'#x-post-1'};
+ const source=article('2','99','POST',{related:[link,{label:'QUOTES: https://x.com/i/status/3',url:hidden.url}]});
+ const d=createXDiscovery([visible,source,hidden]);
+ const card=d.days[0]!.cards.find(c=>c.id==='2')!;
+ assert.deepEqual(card.related,[link]);
+ assert.deepEqual(card.contextLinks.map(l=>[l.kind,l.url,l.targetId,l.missing]),[['reply',link.url,undefined,undefined]]);
+ assert.deepEqual(d.threads,[]);
+ assert.deepEqual(d.contexts,{});
+ assert.deepEqual(d.reading.a2!.cards[0]!.contextLinks,[]);
+});
+test('the daily reader collapses status aliases only for the matching explicit relation',()=>{
+ const legacy=(url:string)=>({label:'QUOTES: '+url,url});
+ const source=article('2','99','POST',{related:[
+   legacy('https://x.com/i/web/status/1?s=20'),
+   {label:'QUOTES: x:post:1',url:'https://x.com/i/status/1'},
+   legacy('https://twitter.com/i/web/status/9'),
+   legacy('https://example.com/i/web/status/1'),
+ ]});
+ const d=createXDiscovery([article('1'),source]);
+ const card=d.days[0]!.cards.find(c=>c.id==='2')!;
+ assert.deepEqual(card.contextLinks.map(l=>!!l.duplicate),[true,false,false,false]);
+ assert.equal(card.related.length,4);
+ assert.deepEqual(d.threads,[]);
+});
 test('disclosures retain verified paths without using local URLs as relationship evidence',()=>{
  const daily=article('1','99','DAILY_COLLECTION');
  daily.id='daily';daily.url='/daily/';

@@ -14,7 +14,7 @@ export interface XCard extends XEntry {
   ambiguousReply?: boolean;
   contextLinks: {
     kind: 'quote'|'reply'|'other'; targetId?: string; label: string; url: string;
-    missing?: boolean; duplicate?: boolean;
+    missing?: boolean; duplicate?: boolean; readerOnly?: boolean;
   }[];
 }
 export interface XAuthor { id: string; name: string; url: string; count: number; }
@@ -33,6 +33,10 @@ export interface XDiscovery {
 const dateFormat = new Intl.DateTimeFormat('zh-CN', {timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
 function instant(value: string): string { return value && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : ''; }
 function relationLabel(label: string): string { return label.replace(/^REPLIES_TO:/, 'REPLY_TO:'); }
+// Only compare status URLs for display. They never supply a parent or a saved body.
+function statusId(url: string) {
+  return /^https?:\/\/(?:(?:www|mobile)\.)?(?:x|twitter)\.com\/(?:\w+|i\/web)\/status\/(\d+)\/?(?:[?#].*)?$/i.exec(url)?.[1];
+}
 export function createXDiscovery(articles: Article[]): XDiscovery {
   const all = articles.filter(a => a.xReading);
   const eligible = all.filter(a => !a.meta.exclude);
@@ -92,16 +96,18 @@ export function createXDiscovery(articles: Article[]): XDiscovery {
         if (targetId && displayed.has(normalized)) return [];
         if (targetId) displayed.add(normalized);
       }
-      // A local path alone does not establish an eligible saved post identity.
-      if (link.url.startsWith('/') && !targetId) return [];
-      // Suppress a duplicate shortcut only when a separate explicit relation exists.
-      // The legacy URL never supplies a graph edge, target ID or coverage claim.
-      const legacy = /^(QUOTES|REPLY_TO): (https?:\/\/(?:x|twitter)\.com\/\w+\/status\/(\d+)(?:[?#].*)?)$/.exec(normalized);
-      const duplicate = legacy && legacy[2] === link.url &&
-        entry.related.some(other => relationLabel(other.label) === `${legacy[1]}: x:post:${legacy[3]}`);
+      const legacy = /^(QUOTES|REPLY_TO): (https?:\/\/\S+)$/.exec(normalized);
+      const legacyId = legacy ? statusId(legacy[2]!) : undefined;
+      // A rewritten local link retains its relationship type in the daily reader.
+      // Check the destination without treating it as an explicit relationship.
+      const readerOnly = link.url.startsWith('/') && !targetId;
+      if (readerOnly && (!browsing || !legacy || !verifiedSource(link.url,legacyId))) return [];
+      const duplicate = legacy && legacyId && (readerOnly || statusId(link.url) === legacyId) &&
+        entry.related.some(other => relationLabel(other.label) === `${legacy[1]}: x:post:${legacyId}`);
       const kind = normalized.startsWith('QUOTES:') ? 'quote' : normalized.startsWith('REPLY_TO:') ? 'reply' : 'other';
       const label = kind === 'quote' ? '引用原帖' : kind === 'reply' ? '回复的原帖' : '相关来源';
-      return [{kind, targetId:target?.entry.id, ...(targetId && !target ? {missing:true} : {}), ...(duplicate ? {duplicate:true} : {}),
+      return [{kind, targetId:target?.entry.id, ...(targetId && !target ? {missing:true} : {}),
+        ...(duplicate ? {duplicate:true} : {}), ...(readerOnly ? {readerOnly:true} : {}),
         label:label + (target ? '（已保存）' : '（查看来源）'), url}];
     });
     return {...entry, related:browsing ? sources : entry.related, authorId, url:`${article.url}#x-post-${entry.id}`, authorUrl:authorIds.has(authorId) ? authorUrl(authorId) : '',

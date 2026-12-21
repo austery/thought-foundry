@@ -98,6 +98,12 @@ test('X originals render in the site shell with exact text, anchors, search meta
    .replace('REPLY_TO:', 'QUOTES:').replace('https://x.com/i/status/123','2026-09-13.md#x-post-123');
  await writeFile(join(content,'local.md'),local);
  await writeFile(join(content,'local-copy.md'),local.replace('2026-09-13.md#x-post-123','https://x.com/fixture/status/123'));
+ const localReply=reply('141').replace('2026-09-13T07','2026-09-02T07')
+   .replace('REPLY_TO: x:post:123','REPLY_TO: https://x.com/i/status/123')
+   .replace('href="https://x.com/i/status/123"','href="2026-09-13.md#x-post-123"');
+ await writeFile(join(content,'local-reply.md'),localReply);
+ await writeFile(join(content,'web-quote.md'),paired.replaceAll('138','142')
+   .replace('2026-09-04T07','2026-09-02T07').replaceAll('fixture/status/123','i/web/status/123'));
  const expanded=join(root,'expanded'),out=join(root,'thread-output');
  await prepare(site,expanded);
  execFileSync('hugo',['--source',expanded,'--destination',out],{stdio:'pipe'});
@@ -155,6 +161,20 @@ test('X originals render in the site shell with exact text, anchors, search meta
  assert.equal(copies('#part-140 .ref').length,0);
  assert.equal(copies('#part-140 .source a[href$="/2026-09-13/#x-post-123"]').length,1);
  assert.equal(copies('#part-140 .source a[href="https://x.com/fixture/status/123"]').length,1);
+ const variants=load(await readFile(join(out,'x/days/2026-09-02/index.html'),'utf8'));
+ assert.equal(variants('#x-card-141[data-reply=true] .post-label strong').text(),'回复');
+ assert.equal(variants('#part-141 .ref[href$="/2026-09-13/#x-post-123"]').length,1);
+ assert.doesNotMatch(variants('#part-141 .ref').text(),/未收录|已保存/);
+ assert.equal(variants('#part-141 blockquote, .thread').length,0);
+ assert.equal(variants('#part-142 blockquote .text').text(),body);
+ assert.equal(variants('#part-142 .ref').length,0);
+ assert.equal(variants('#part-142 .source p a').length,2);
+ assert.equal(variants('#part-142 .source a[href="https://x.com/i/web/status/123"]').length,1);
+ const original=load(await readFile(join(out,'content/clippings/x/daily/99/web-quote/index.html'),'utf8'));
+ assert.equal(original('.x-related a').length,2);
+ const archive=load(await readFile(join(out,'x/archive/index.html'),'utf8'));
+ assert.equal(archive('a[href$="/local-reply/#x-post-141"]').length,1);
+ assert.equal(archive('a[href$="/local-reply/#x-post-141"]').closest('article').find('.x-related').length,0);
  const index=JSON.parse(await readFile(join(out,'x/authors/99/posts.json'),'utf8')) as {id:string;body:string}[];
  assert.equal(index.filter(p=>p.id==='123').length,1);
  assert.equal(index.find(p=>p.id==='123')?.body,body);
