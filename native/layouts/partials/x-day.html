@@ -41,7 +41,7 @@
       <div class="desktop note">{{ partial "x-status.html" . }}进度和收藏仅存于当前浏览器。</div>
     </aside>
     <div class="day-feed">
-      <select hidden aria-label="选择作者" id="x-source-filter">
+      <select hidden aria-label="选择作者" id="x-source-filter" autocomplete="off">
         <option value="">全部作者</option>
         {{ range $author := $d.authors }}{{ with where $day.cards "authorId" $author.id }}
           <option value="{{ $author.id }}" data-dates="{{ range index $d.calendars $author.id }}{{ .date }} {{ end }}" data-name="{{ $author.name }}">{{ $author.name }} ({{ len . }})</option>

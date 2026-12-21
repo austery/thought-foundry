@@ -55,6 +55,10 @@ test('X originals render in the site shell with exact text, anchors, search meta
  assert.doesNotMatch(home.html(),/1970-01-01/);
  const reply=(id:string)=>doc.replace('x-post-123',`x-post-${id}`).replace('status/123',`status/${id}`).replace('</section>','<a href="https://x.com/i/status/123">REPLY_TO: x:post:123</a>\n</section>');
  await writeFile(join(content,'reply.md'),reply('124'));
+ const duplicate=doc.replace('x-post-123','x-post-124').replace('status/123','status/124')
+   .replace('x_kind: DAILY_COLLECTION','x_kind: POST\nx_material_id: x:post:124\nx_source_url: https://x.com/fixture/status/124')
+   .replace('daily-literal-v1','original-literal-v1');
+ await writeFile(join(content,'duplicate.md'),duplicate);
  await writeFile(join(content,'branch.md'),reply('125'));
  await writeFile(join(content,'standalone.md'),reply('126')
    .replace('Context status: PARTIAL','Context status: UNKNOWN')
@@ -77,6 +81,16 @@ test('X originals render in the site shell with exact text, anchors, search meta
  await writeFile(join(content,'answer.md'),question('134'));
  await writeFile(join(content,'ambiguous.md'),question('135')
    .replace('</section>','<a href="https://x.com/i/status/123">REPLIES_TO: x:post:123</a>\n</section>'));
+ for (const [id,kind] of [['136','QUOTES'],['137','REPLY_TO']] as const) {
+   await writeFile(join(content,id+'.md'),reply(id).replace('2026-09-13T07','2026-09-05T07')
+     .replace('REPLY_TO: x:post:123',kind+': https://x.com/i/status/123'));
+ }
+ const paired=reply('138').replace('2026-09-13T07','2026-09-04T07')
+   .replace('REPLY_TO: x:post:123','QUOTES: x:post:123')
+   .replace('</section>','<a href="https://x.com/fixture/status/123">QUOTES: https://x.com/fixture/status/123</a>\n</section>');
+ await writeFile(join(content,'paired.md'),paired);
+ await writeFile(join(content,'paired-missing.md'),paired.replace('x-post-138','x-post-139').replace('status/138','status/139')
+   .replaceAll('status/123','status/999').replace('x:post:123','x:post:999').replaceAll('QUOTES:', 'REPLY_TO:'));
  const expanded=join(root,'expanded'),out=join(root,'thread-output');
  await prepare(site,expanded);
  execFileSync('hugo',['--source',expanded,'--destination',out],{stdio:'pipe'});
@@ -116,6 +130,18 @@ test('X originals render in the site shell with exact text, anchors, search meta
  assert.match(answers('#part-135').text(),/上文关系不明确/);
  assert.equal(answers('#part-135 .x-original-text').text(),body);
  assert.equal(answers('.thread').length,0);
+ const legacy=load(await readFile(join(out,'x/days/2026-09-05/index.html'),'utf8'));
+ assert.equal(legacy('.thread, blockquote').length,0);
+ assert.equal(legacy('.ref.context[href="https://x.com/i/status/123"]').length,2);
+ assert.doesNotMatch(legacy('.ref').text(),/未收录/);
+ assert.match(legacy('#part-136 .ref').text(),/引用原帖/);
+ assert.match(legacy('#part-137 .ref').text(),/回复的原帖/);
+ const pairedDay=load(await readFile(join(out,'x/days/2026-09-04/index.html'),'utf8'));
+ assert.equal(pairedDay('#part-138 blockquote').length,1);
+ assert.equal(pairedDay('#part-138 .ref').length,0);
+ assert.equal(pairedDay('#part-139 .ref').length,1);
+ assert.match(pairedDay('#part-139 .ref').text(),/上文未收录/);
+ assert.equal(pairedDay('#part-139 .source p a').length,2);
  const index=JSON.parse(await readFile(join(out,'x/authors/99/posts.json'),'utf8')) as {id:string;body:string}[];
  assert.equal(index.filter(p=>p.id==='123').length,1);
  assert.equal(index.find(p=>p.id==='123')?.body,body);
@@ -138,6 +164,8 @@ test('X originals render in the site shell with exact text, anchors, search meta
  assert.equal(grouped('#x-card-123[data-reply=false] .thread .text').length,4);
  assert.equal(grouped('#part-125 .text').text(),body);
  assert.equal(grouped('#part-125 a[href="#part-123"]').length,1);
+ assert.equal(grouped('#part-124 .source a[href$="/duplicate/#x-post-124"]').length,1);
+ assert.equal(grouped('#part-124 .source a[href="https://x.com/i/status/123"]').text(),'https://x.com/i/status/123');
  assert.equal(grouped('#x-card-123 .x-original-text').length,4);
  assert.equal(grouped('#x-card-123 [data-read]').length,4);
  assert.equal(grouped('#x-card-123 [data-save]').length,4);

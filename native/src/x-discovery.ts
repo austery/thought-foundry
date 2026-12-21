@@ -12,7 +12,10 @@ export interface XCard extends XEntry {
   replies?: string[];
   readerUrl?: string;
   ambiguousReply?: boolean;
-  contextLinks: {kind: 'quote'|'reply'|'other'; targetId?: string; label: string; url: string}[];
+  contextLinks: {
+    kind: 'quote'|'reply'|'other'; targetId?: string; label: string; url: string;
+    missing?: boolean; duplicate?: boolean;
+  }[];
 }
 export interface XAuthor { id: string; name: string; url: string; count: number; }
 export interface XFeed {url: string; title: string; authorId: string; cards: XCard[]; previous: string; next: string;}
@@ -60,11 +63,12 @@ export function createXDiscovery(articles: Article[]): XDiscovery {
   }
   const authorUrl=(id:string)=>`/x/authors/${id}/`;
   const dayFormat = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'});
-  function card(article: Article, entry: XEntry): XCard {
+  function card(article: Article, entry: XEntry, browsing = false): XCard {
     const authorId=article.xReading!.authorId, time=instant(entry.published);
     const chars=Array.from(entry.body);
     const canonical = !article.meta.exclude && locations.get(entry.id);
     const published = canonical && instant(canonical.entry.published);
+    const sources: XEntry['related'] = [];
     const contextLinks = entry.related.flatMap<XCard['contextLinks'][number]>(link=>{
       const relation=/^(QUOTES|REPLIES_TO|REPLY_TO): x:post:(\d+)$/.exec(link.label);
       const targetId=relation?.[2];
@@ -72,19 +76,26 @@ export function createXDiscovery(articles: Article[]): XDiscovery {
       // A local path alone does not establish an eligible saved post identity.
       if (link.url.startsWith('/') && !targetId) return [];
       const fallback = link.url.startsWith('/') && targetId && !target ? `https://x.com/i/status/${targetId}` : link.url;
-      // Older URL-only references keep their labels but cannot establish identity.
+      const url = target ? `${target.article.url}#x-post-${target.entry.id}` : fallback;
+      // Keep original external evidence, but never link to an unverified local path.
+      sources.push(link.url.startsWith('/') && link.url !== target?.article.url ? {...link,url} : link);
+      // Suppress a duplicate shortcut only when a separate explicit relation exists.
+      // The legacy URL never supplies a graph edge, target ID or coverage claim.
+      const legacy = /^(QUOTES|REPLY_TO|REPLIES_TO): (https?:\/\/(?:x|twitter)\.com\/\w+\/status\/(\d+))$/.exec(link.label);
+      const duplicate = legacy && legacy[2] === link.url &&
+        entry.related.some(other => other.label === `${legacy[1]}: x:post:${legacy[3]}`);
       const kind = link.label.startsWith('QUOTES:') ? 'quote' : /^REPL(?:IES_TO|Y_TO):/.test(link.label) ? 'reply' : 'other';
       const label = kind === 'quote' ? '引用原帖' : kind === 'reply' ? '回复的原帖' : '相关来源';
-      return [{kind, targetId:target?.entry.id, label:label + (target ? '（已保存）' : '（查看来源）'),
-        url:target ? `${target.article.url}#x-post-${target.entry.id}` : fallback}];
+      return [{kind, targetId:target?.entry.id, ...(targetId && !target ? {missing:true} : {}), ...(duplicate ? {duplicate:true} : {}),
+        label:label + (target ? '（已保存）' : '（查看来源）'), url}];
     });
-    return {...entry, authorId, url:`${article.url}#x-post-${entry.id}`, authorUrl:authorIds.has(authorId) ? authorUrl(authorId) : '',
+    return {...entry, related:browsing ? sources : entry.related, authorId, url:`${article.url}#x-post-${entry.id}`, authorUrl:authorIds.has(authorId) ? authorUrl(authorId) : '',
       instant:time, timeLabel:time ? dateFormat.format(new Date(time)).replaceAll('/','-') : '原发日期未知',
       long:article.xReading!.kind==='ARTICLE' || chars.length>280, preview:chars.slice(0,280).join(''), contextLinks,
       readerUrl:published ? `/x/days/${dayFormat.format(new Date(published))}/?author=${authorId}#x-post-${entry.id}` : undefined,
     };
   }
-  const cards=[...locations.values()].map(({article,entry})=>card(article,entry)).sort((a,b)=>-ordinal(a.instant,b.instant)||ordinal(a.id,b.id));
+  const cards=[...locations.values()].map(({article,entry})=>card(article,entry,true)).sort((a,b)=>-ordinal(a.instant,b.instant)||ordinal(a.id,b.id));
   const authorNames = [...authorIds].map(id => ({id, name:labels.get(id)?.name || id}));
   const authors=authorNames.map(({id,name})=>({id,name:authorNames.filter(a=>a.name===name).length>1 ? `${name} · ${id}` : name,url:authorUrl(id),count:cards.filter(c=>c.authorId===id).length})).sort((a,b)=>a.name.localeCompare(b.name,'zh')||ordinal(a.id,b.id));
   const {threads, links, collapse} = groupThreads(cards);

@@ -86,6 +86,8 @@ test('context uses eligible local identities, preserves external fallback, and p
  assert.equal(safe.reading.a4!.cards[0]!.authorUrl,'');
  assert.ok(safe.reading.a1!.cards[0]!.contextLinks.every(link=>link.url!==hiddenAuthor.url));
  assert.ok(safe.reading.a1!.cards[0]!.contextLinks.some(link=>link.url==='https://example.org/context'));
+ assert.equal(safe.days[0]!.cards[0]!.related.some(link=>link.url===hiddenAuthor.url),false);
+ assert.equal(d.days[0]!.cards[0]!.related[1]!.url,'https://x.com/i/status/3');
 });
 test('daily navigation remains within eligible same-author collections',()=>{
  const older=article('1','99','DAILY_COLLECTION');older.xReading!.date='2026-09-18';

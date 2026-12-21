@@ -33,8 +33,8 @@ import { setupAuthorSearch } from './x-author-search.mjs';
     (card) => card.dataset.reply === 'true',
   ];
   const parts = elements('#timeline [data-id]');
-  const initial = new URLSearchParams(location.search);
-  let solo = initial.get('view') === 'solo';
+  let solo = false;
+  let activeQuery = '';
   let mode = 'day';
   let tab = 0;
   /** @type {number | undefined} */ let timer;
@@ -161,7 +161,8 @@ import { setupAuthorSearch } from './x-author-search.mjs';
     const allowed = new Set(dates);
     const index = dates.indexOf(date);
     const query = readerQuery(author);
-    history.replaceState(null, '', location.pathname + query + location.hash);
+    activeQuery = query;
+    if (location.search !== query) history.replaceState(null, '', location.pathname + query + location.hash);
     showResume();
     shell.classList.toggle('solo', solo);
     shell.classList.toggle('focused', !!author);
@@ -370,13 +371,31 @@ import { setupAuthorSearch } from './x-author-search.mjs';
     target.focus({preventScroll:true});
     target.scrollIntoView();
   }
+  function restoreView() {
+    const params = new URLSearchParams(location.search);
+    solo = params.get('view') === 'solo';
+    source.value = params.get('author') || '';
+    if (source.selectedIndex < 0) source.value = '';
+    const latest = source.selectedOptions[0]?.dataset.latest;
+    if (latest && latest !== date) {
+      // A bookmarked /x/ can advance to a day without this author.
+      location.replace('/x/days/' + latest + '/' + readerQuery(source.value) + location.hash);
+      return false;
+    }
+    mode = 'day';
+    tab = 0;
+    navigation();
+    arrange();
+    update();
+    return true;
+  }
+  if (!restoreView()) return;
   get('modes').hidden = false;
-  source.value = initial.get('author') || '';
-  if (source.selectedIndex < 0 || source.selectedOptions[0]?.dataset.latest) source.value = '';
-  navigation();
-  arrange();
-  update();
   reveal();
+  // Back can change the author and mode without changing the fragment.
+  window.addEventListener('popstate', () => {
+    if (location.search !== activeQuery) restoreView();
+  });
   window.addEventListener('hashchange', reveal);
   // A repeated fragment does not cause hashchange (including from the saved list).
   shell.addEventListener('click', (event) => {

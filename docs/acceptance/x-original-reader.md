@@ -160,6 +160,14 @@ Pagefind fragments and the exact eligible set in the author files. Verify:
   the later post stays unread, bookmark it, and return from saved items.
 - Search for a literal Chinese substring and for the reply's short link.
   Check keyboard focus, direct entry, return position, an unavailable
-  author index, and slow results after changing author.
+  author index, and slow results after changing author. Clear the query
+  before a request fails, then verify the next query retries immediately.
+- Open a dated author link on a day with no posts from that author. Check
+  the latest active date and mode. On a shared day, follow a parent link,
+  change author and mode, then go back and forward. The URL, profile,
+  visible posts, date links and search scope must agree.
+- Check a legacy URL-only quote or reply. Keep a link without asserting
+  that the original is missing. Check a reply with a relationship present
+  only in a daily export. Its disclosure must retain the source URL.
 - On a narrow phone and a desktop, check overflow, all four site themes,
   missing context, long literal text and the no-script reading path.

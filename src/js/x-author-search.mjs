@@ -55,18 +55,20 @@ export function setupAuthorSearch(form, panel) {
     if (panel.hidden) return;
     fallback.href = form.action + '?' + new URLSearchParams({author:author.value, q:input.value});
     status.textContent = '查找中…';
+    const lookup = pending ??= fetch('/x/authors/' + author.value + '/posts.json').then(response => {
+      if (!response.ok) throw new Error('Author index unavailable');
+      return response.json();
+    });
     try {
-      pending ??= fetch('/x/authors/' + author.value + '/posts.json').then(response => {
-        if (!response.ok) throw new Error('Author index unavailable');
-        return response.json();
-      });
-      const posts = await pending;
+      const posts = await lookup;
       if (request !== revision) return;
       show(posts);
       if (focus) list.querySelector('a')?.focus();
     } catch {
+      // A cleared query must not cache a failure or evict the next author's request.
+      if (pending === lookup) pending = undefined;
       if (request !== revision) return;
-      pending = undefined;
+      list.replaceChildren();
       status.textContent = '暂时无法读取作者原文，可重试或使用站内搜索';
     }
   }
