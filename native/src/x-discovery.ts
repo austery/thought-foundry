@@ -33,6 +33,9 @@ export interface XDiscovery {
 const dateFormat = new Intl.DateTimeFormat('zh-CN', {timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
 function instant(value: string): string { return value && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : ''; }
 function relationLabel(label: string): string { return label.replace(/^REPLIES_TO:/, 'REPLY_TO:'); }
+function hasSource(links: XEntry['related'], link: XEntry['related'][number]) {
+  return links.some(item=>item.label===link.label && item.url===link.url);
+}
 // Only compare status URLs for display. They never supply a parent or a saved body.
 function statusId(url: string) {
   return /^https?:\/\/(?:(?:www|mobile)\.)?(?:x|twitter)\.com\/(?:\w+|i\/web)\/status\/(\d+)\/?(?:[?#].*)?$/i.exec(url)?.[1];
@@ -41,7 +44,7 @@ export function createXDiscovery(articles: Article[]): XDiscovery {
   const all = articles.filter(a => a.xReading);
   const eligible = all.filter(a => !a.meta.exclude);
   const authorIds = new Set(eligible.map(a => a.xReading!.authorId));
-  const locations = new Map<string, {article: Article; entry: XEntry}>();
+  const locations = new Map<string, {article: Article; entry: XEntry; sources: XEntry['related']}>();
   // Source provenance can refer to any eligible copy, even when a standalone wins.
   const pages = new Map(eligible.map(article=>[article.url,article.xReading!.entries]));
   function verifiedSource(url: string, targetId?: string) {
@@ -56,12 +59,14 @@ export function createXDiscovery(articles: Article[]): XDiscovery {
     for (const entry of article.xReading!.entries) {
       const existing = locations.get(entry.id);
       if (existing && (existing.article.xReading!.authorId !== article.xReading!.authorId || existing.entry.body !== entry.body)) throw new Error(`Conflicting X post ${entry.id}: ${existing.article.source} and ${article.source}`);
-      if (!existing) locations.set(entry.id,{article,entry});
+      if (!existing) locations.set(entry.id,{article,entry,sources:[...entry.related]});
       else {
-        // A daily copy can record a different source URL for the same relation.
+        // Archives keep the winning copy's links and fill gaps by the original label.
+        // Disclosures also retain distinct URLs recorded by other eligible copies.
         const related = [...existing.entry.related];
         for (const link of entry.related) {
-          if (!related.some(item => item.label === link.label && item.url === link.url)) related.push(link);
+          if (!related.some(item => item.label === link.label)) related.push(link);
+          if (!hasSource(existing.sources,link)) existing.sources.push(link);
         }
         existing.entry = {...existing.entry,related};
       }
@@ -76,47 +81,48 @@ export function createXDiscovery(articles: Article[]): XDiscovery {
   }
   const authorUrl=(id:string)=>`/x/authors/${id}/`;
   const dayFormat = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'});
-  function card(article: Article, entry: XEntry, browsing = false): XCard {
+  function card(article: Article, entry: XEntry, recorded?: XEntry['related']): XCard {
     const authorId=article.xReading!.authorId, time=instant(entry.published);
     const chars=Array.from(entry.body);
     const canonical = !article.meta.exclude && locations.get(entry.id);
     const published = canonical && instant(canonical.entry.published);
     const sources: XEntry['related'] = [];
     const displayed = new Set<string>();
-    const contextLinks = entry.related.flatMap<XCard['contextLinks'][number]>(link=>{
+    const contextLinks = (recorded ?? entry.related).flatMap<XCard['contextLinks'][number]>(link=>{
       const normalized = relationLabel(link.label);
       const relation=/^(QUOTES|REPLY_TO): x:post:(\d+)$/.exec(normalized);
       const targetId=relation?.[2];
       const target=targetId ? locations.get(targetId) : undefined;
       const fallback = link.url.startsWith('/') && targetId && !target ? `https://x.com/i/status/${targetId}` : link.url;
       const url = target ? `${target.article.url}#x-post-${target.entry.id}` : fallback;
-      if (browsing) {
-        if (verifiedSource(link.url,targetId)) sources.push(link);
-        else if (targetId) sources.push({...link,url});
-        if (targetId && displayed.has(normalized)) return [];
-        if (targetId) displayed.add(normalized);
+      if (recorded) {
+        const source = verifiedSource(link.url,targetId) ? link : targetId ? {...link,url} : undefined;
+        if (source && !hasSource(sources,source)) sources.push(source);
       }
       const legacy = /^(QUOTES|REPLY_TO): (https?:\/\/\S+)$/.exec(normalized);
       const legacyId = legacy ? statusId(legacy[2]!) : undefined;
       // A rewritten local link retains its relationship type in the daily reader.
       // Check the destination without treating it as an explicit relationship.
-      const readerOnly = link.url.startsWith('/') && !targetId;
-      if (readerOnly && (!browsing || !legacy || !verifiedSource(link.url,legacyId))) return [];
-      const duplicate = legacy && legacyId && (readerOnly || statusId(link.url) === legacyId) &&
-        entry.related.some(other => relationLabel(other.label) === `${legacy[1]}: x:post:${legacyId}`);
+      const localLegacy = link.url.startsWith('/') && !targetId;
+      if (localLegacy && (!recorded || !legacy || !verifiedSource(link.url,legacyId))) return [];
+      const readerOnly = localLegacy || (recorded && !hasSource(entry.related,link));
+      // Only the daily template skips duplicates. Archive links remain clickable.
+      const duplicate = displayed.has(normalized) || (legacy && legacyId && (localLegacy || statusId(link.url) === legacyId) &&
+        entry.related.some(other => relationLabel(other.label) === `${legacy[1]}: x:post:${legacyId}`));
+      if (targetId) displayed.add(normalized);
       const kind = normalized.startsWith('QUOTES:') ? 'quote' : normalized.startsWith('REPLY_TO:') ? 'reply' : 'other';
       const label = kind === 'quote' ? '引用原帖' : kind === 'reply' ? '回复的原帖' : '相关来源';
       return [{kind, targetId:target?.entry.id, ...(targetId && !target ? {missing:true} : {}),
         ...(duplicate ? {duplicate:true} : {}), ...(readerOnly ? {readerOnly:true} : {}),
         label:label + (target ? '（已保存）' : '（查看来源）'), url}];
     });
-    return {...entry, related:browsing ? sources : entry.related, authorId, url:`${article.url}#x-post-${entry.id}`, authorUrl:authorIds.has(authorId) ? authorUrl(authorId) : '',
+    return {...entry, related:recorded ? sources : entry.related, authorId, url:`${article.url}#x-post-${entry.id}`, authorUrl:authorIds.has(authorId) ? authorUrl(authorId) : '',
       instant:time, timeLabel:time ? dateFormat.format(new Date(time)).replaceAll('/','-') : '原发日期未知',
       long:article.xReading!.kind==='ARTICLE' || chars.length>280, preview:chars.slice(0,280).join(''), contextLinks,
       readerUrl:published ? `/x/days/${dayFormat.format(new Date(published))}/?author=${authorId}#x-post-${entry.id}` : undefined,
     };
   }
-  const cards=[...locations.values()].map(({article,entry})=>card(article,entry,true)).sort((a,b)=>-ordinal(a.instant,b.instant)||ordinal(a.id,b.id));
+  const cards=[...locations.values()].map(({article,entry,sources})=>card(article,entry,sources)).sort((a,b)=>-ordinal(a.instant,b.instant)||ordinal(a.id,b.id));
   const authorNames = [...authorIds].map(id => ({id, name:labels.get(id)?.name || id}));
   const authors=authorNames.map(({id,name})=>({id,name:authorNames.filter(a=>a.name===name).length>1 ? `${name} · ${id}` : name,url:authorUrl(id),count:cards.filter(c=>c.authorId===id).length})).sort((a,b)=>a.name.localeCompare(b.name,'zh')||ordinal(a.id,b.id));
   const {threads, links, collapse} = groupThreads(cards);

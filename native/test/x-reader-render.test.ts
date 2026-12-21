@@ -104,6 +104,14 @@ test('X originals render in the site shell with exact text, anchors, search meta
  await writeFile(join(content,'local-reply.md'),localReply);
  await writeFile(join(content,'web-quote.md'),paired.replaceAll('138','142')
    .replace('2026-09-04T07','2026-09-02T07').replaceAll('fixture/status/123','i/web/status/123'));
+ const aliases=reply('143').replace('2026-09-13T07','2026-09-01T07')
+   .replaceAll('status/123','status/991').replace('x:post:123','x:post:991')
+   .replace('</section>','<a href="https://x.com/fixture/status/991">REPLIES_TO: x:post:991</a>\n</section>');
+ await writeFile(join(content,'aliases.md'),aliases);
+ await writeFile(join(content,'thread-start.md'),doc.replaceAll('123','145').replace('2026-09-13T07','2026-09-01T06'));
+ await writeFile(join(content,'quoted-twice.md'),aliases.replaceAll('143','144')
+   .replace('REPLIES_TO:', 'QUOTES:').replace('REPLY_TO:', 'QUOTES:')
+   .replace('</section>','<a href="https://x.com/i/status/145">REPLY_TO: x:post:145</a>\n</section>'));
  const expanded=join(root,'expanded'),out=join(root,'thread-output');
  await prepare(site,expanded);
  execFileSync('hugo',['--source',expanded,'--destination',out],{stdio:'pipe'});
@@ -175,6 +183,16 @@ test('X originals render in the site shell with exact text, anchors, search meta
  const archive=load(await readFile(join(out,'x/archive/index.html'),'utf8'));
  assert.equal(archive('a[href$="/local-reply/#x-post-141"]').length,1);
  assert.equal(archive('a[href$="/local-reply/#x-post-141"]').closest('article').find('.x-related').length,0);
+ const destinations=['https://x.com/i/status/991','https://x.com/fixture/status/991'];
+ const aliasDay=load(await readFile(join(out,'x/days/2026-09-01/index.html'),'utf8'));
+ for(const id of ['143','144']){
+   assert.equal(aliasDay('#part-'+id+' .ref').length,1);
+   assert.deepEqual(aliasDay('#part-'+id+' .source p a[href$="/991"]').map((_,a)=>aliasDay(a).attr('href')).get(),destinations);
+ }
+ for(const path of ['x/archive','x/authors/99','content/clippings/x/daily/99/aliases','x/threads/145']){
+   const page=load(await readFile(join(out,path,'index.html'),'utf8'));
+   assert.deepEqual(page('.x-related a[href$="/991"]').map((_,a)=>page(a).attr('href')).get(),destinations,path);
+ }
  const index=JSON.parse(await readFile(join(out,'x/authors/99/posts.json'),'utf8')) as {id:string;body:string}[];
  assert.equal(index.filter(p=>p.id==='123').length,1);
  assert.equal(index.find(p=>p.id==='123')?.body,body);

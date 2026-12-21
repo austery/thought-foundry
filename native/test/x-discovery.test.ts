@@ -182,6 +182,24 @@ test('disclosures retain verified paths without using local URLs as relationship
  assert.deepEqual(card.contextLinks.map(l=>l.kind),['quote']);
  assert.deepEqual(d.threads,[]);
  assert.deepEqual(source.xReading!.entries[0]!.related,links);
+ const overlap=article('3','99','POST',{related:[links[2]!,card.related[1]!]});
+ const merged=createXDiscovery([article('1'),excluded,overlap]).days[0]!.cards.find(c=>c.id==='3')!;
+ assert.deepEqual(merged.related,[card.related[1]]);
+ assert.ok(!JSON.stringify(merged).includes('/excluded/'));
+});
+test('archive references follow original labels across copies while disclosures keep every distinct source',()=>{
+ const link=(name:string,handle:string)=>({label:name+': x:post:9',url:'https://x.com/'+handle+'/status/9'});
+ const first=link('REPLY_TO','i'), alternate=link('REPLY_TO','alternate'), alias=link('REPLIES_TO','author');
+ const original=article('1','99','POST',{related:[first]});
+ const daily=article('1','99','DAILY_COLLECTION',{related:[alternate,alias]});
+ daily.id='copy'; daily.url='/copy/';
+ const d=createXDiscovery([daily,original]);
+ const card=d.feeds[0]!.cards[0]!;
+ assert.deepEqual(card.contextLinks.filter(l=>!l.readerOnly).map(l=>l.url),[first.url,alias.url]);
+ assert.deepEqual(d.days[0]!.cards[0]!.related,[first,alternate,alias]);
+ assert.deepEqual(d.reading.copy!.cards[0]!.contextLinks.map(l=>l.url),[alternate.url,alias.url]);
+ assert.deepEqual(d.reading.a1!.cards[0]!.contextLinks.map(l=>l.url),[first.url]);
+ assert.deepEqual(d.threads,[]);
 });
 test('missing observed names never replace known labels and equal names stay distinguishable',()=>{
  const known=article('1','99','POST',{author:'Same name',observedName:'Same name'});
