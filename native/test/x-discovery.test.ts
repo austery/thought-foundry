@@ -187,6 +187,33 @@ test('disclosures retain verified paths without using local URLs as relationship
  assert.deepEqual(merged.related,[card.related[1]]);
  assert.ok(!JSON.stringify(merged).includes('/excluded/'));
 });
+test('unavailable local sources keep public labels without adding links or reply edges',()=>{
+ const hidden=article('3','99','POST',{},true);
+ const url=hidden.url+'#x-post-3';
+ const label='REPLY_TO: https://x.com/i/status/3';
+ const original=article('2','99','POST',{related:[
+   {label,url},{label,url:'/missing/'},{label:'LINKS_TO: x:post:19',url},
+   {label:'LINKS_TO: '+url,url},{label:'LINKS_TO: private.md',url},
+   {label:'LINKS_TO: https://austery.github.io'+url,url},
+   {label:'LINKS_TO: https://example.org/?next='+url,url},
+   {label:'LINKS_TO: https://example.org/?next='+encodeURIComponent(url),url},
+   {label:'LINKS_TO: https://example.org/report?a=1&b=2',url},
+ ]});
+ const d=createXDiscovery([original,hidden]);
+ const card=d.days[0]!.cards[0]!;
+ assert.deepEqual(card.unlinkedLabels,[label,'LINKS_TO: x:post:19','LINKS_TO: https://example.org/report?a=1&b=2']);
+ assert.deepEqual(card.related,[]);
+ assert.deepEqual(card.contextLinks,[]);
+ assert.deepEqual(d.threads,[]);
+ assert.deepEqual(d.contexts,{});
+ assert.ok(!JSON.stringify(d.days).includes(hidden.url));
+ assert.equal(d.reading.a2!.cards[0]!.unlinkedLabels,undefined);
+ const copy=article('2','99','DAILY_COLLECTION',{related:[{label,url:'https://x.com/i/status/3'}]});
+ copy.id='copy'; copy.url='/copy/';
+ const merged=createXDiscovery([copy,original,hidden]).days[0]!.cards[0]!;
+ assert.deepEqual(merged.unlinkedLabels,['LINKS_TO: x:post:19','LINKS_TO: https://example.org/report?a=1&b=2']);
+ assert.deepEqual(merged.related,copy.xReading!.entries[0]!.related);
+});
 test('archive references follow original labels across copies while disclosures keep every distinct source',()=>{
  const link=(name:string,handle:string)=>({label:name+': x:post:9',url:'https://x.com/'+handle+'/status/9'});
  const first=link('REPLY_TO','i'), alternate=link('REPLY_TO','alternate'), alias=link('REPLIES_TO','author');

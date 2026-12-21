@@ -27,7 +27,7 @@
       {{ if or (ne $c.status "UNVERIFIED") (ne $c.media "NOT_ARCHIVED") (ne $c.context "PARTIAL") }}
       <p class="x-status">{{ if ne $c.status "UNVERIFIED" }}{{ if eq $c.status "CHECKED" }}正文已核对{{ else }}正文核对状态：{{ $c.status }}{{ end }}{{ end }}{{ if ne $c.media "NOT_ARCHIVED" }} 媒体状态：{{ $c.media }}{{ end }}{{ if ne $c.context "PARTIAL" }} 上下文状态：{{ $c.context }}{{ end }}</p>{{ end }}
       {{ with where $c.contextLinks "readerOnly" "ne" true }}<div class="x-related">{{ range . }}<a href="{{ .url }}">{{ .label }}</a>{{ end }}</div>{{ end }}
-      <details><summary>来源与保存记录</summary><p>Post ID: {{ $c.id }}<br>保存时间：{{ $c.saved }}<br>正文状态：{{ $c.status }}<br>媒体状态：{{ $c.media }}<br>上下文状态：{{ $c.context }}<br>已知缺失：{{ $c.gaps }}</p>{{ range $c.related }}<p>{{ .label }} · {{ .url }}</p>{{ end }}</details>
+      <details><summary>来源与保存记录</summary><p>Post ID: {{ $c.id }}<br>保存时间：{{ $c.saved }}<br>正文状态：{{ $c.status }}<br>媒体状态：{{ $c.media }}<br>上下文状态：{{ $c.context }}<br>已知缺失：{{ $c.gaps }}</p>{{ range $c.related }}<p>{{ .label }} · {{ .url }}</p>{{ end }}{{ range $c.unlinkedLabels }}<p>{{ . }}</p>{{ end }}</details>
     </footer>
   </div>
 </article>

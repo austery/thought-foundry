@@ -72,6 +72,14 @@ test('X originals render in the site shell with exact text, anchors, search meta
    .replace('literal &lt;script', 'long_token_'.repeat(200)+' &lt;script');
  await writeFile(join(content,'quote.md'),quote);
  await writeFile(join(content,'private.md'),doc.replaceAll('123','777').replace('x_source: x','exclude: true\nx_source: x').replace('literal &lt;script','excluded-only &lt;script'));
+ const sourceLabels=['LINKS_TO: unknown','LINKS_TO: x:post:19','QUOTES: https://x.com/i/status/777'];
+ await writeFile(join(content,'stale.md'),doc.replace('</section>',[
+   `<a href="2026-09-13.md#x-post-9">${sourceLabels[0]}</a>`,
+   `<a href="2026-09-13.md#x-post-19">${sourceLabels[1]}</a>`,
+   `<a href="private.md#x-post-777">${sourceLabels[2]}</a>`,
+   '<a href="private.md">LINKS_TO: ../99/private.md</a>',
+   '</section>',
+ ].join('\n')));
  await writeFile(join(content,'missing.md'),quote.replaceAll('129','130').replaceAll('123','777').replace('2026-09-09T07','2026-09-08T07'));
  const sameQuote = (id:string) => reply(id).replace('2026-09-13T07','2026-09-07T07')
    .replace('REPLY_TO: x:post:123','QUOTES: x:post:123');
@@ -117,6 +125,16 @@ test('X originals render in the site shell with exact text, anchors, search meta
  execFileSync('hugo',['--source',expanded,'--destination',out],{stdio:'pipe'});
  await restore(expanded,out);
  const thread=load(await readFile(join(out,'x/threads/123/index.html'),'utf8'));
+ for(const path of ['x','x/days/2026-09-13','x/archive','x/authors/99','x/long','x/threads/123']){
+   const page=load(await readFile(join(out,path,'index.html'),'utf8'));
+   const details=page('details').filter((_,el)=>page(el).text().includes('Post ID: 123'));
+   const rows=details.find('p').slice(1);
+   assert.deepEqual(rows.map((_,p)=>page(p).text()).get(),sourceLabels,path);
+   assert.equal(rows.find('a').length,0,path);
+   assert.doesNotMatch(page.html(),/private\.md|\/private\/|2026-09-13\/#x-post-(?:9|19)\b|excluded-only/,path);
+ }
+ const saved=load(await readFile(join(out,'content/clippings/x/daily/99/stale/index.html'),'utf8'));
+ assert.match(saved('#x-post-123 details').text(),/2026-09-13\/#x-post-19/);
  assert.equal(thread('.x-thread[data-pagefind-ignore]').length,1);
  assert.equal(thread('[data-pagefind-body]').length,0);
  assert.equal(thread('.x-entry').length,4);

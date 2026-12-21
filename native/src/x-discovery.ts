@@ -12,6 +12,7 @@ export interface XCard extends XEntry {
   replies?: string[];
   readerUrl?: string;
   ambiguousReply?: boolean;
+  unlinkedLabels?: string[];
   contextLinks: {
     kind: 'quote'|'reply'|'other'; targetId?: string; label: string; url: string;
     missing?: boolean; duplicate?: boolean; readerOnly?: boolean;
@@ -35,6 +36,19 @@ function instant(value: string): string { return value && Number.isFinite(Date.p
 function relationLabel(label: string): string { return label.replace(/^REPLIES_TO:/, 'REPLY_TO:'); }
 function hasSource(links: XEntry['related'], link: XEntry['related'][number]) {
   return links.some(item=>item.label===link.label && item.url===link.url);
+}
+// A legacy label can repeat the discarded local path. Only retain text or a public web URL.
+function publicSourceLabel(label: string) {
+  const value = label.replace(/^[A-Z_]+:\s*/, '');
+  if (!/[/\\]|\.md\b|%2f|%5c/i.test(value)) return true;
+  const web = /^https?:\/\/[^\s\\]+$/i.test(value) && URL.parse(value);
+  if (!web || web.username || web.password) return false;
+  // The discarded route may also be embedded in an external URL's query.
+  try {
+    return !/\/content\/clippings\/x\//i.test(decodeURIComponent(web.href));
+  } catch {
+    return false;
+  }
 }
 // Only compare status URLs for display. They never supply a parent or a saved body.
 function statusId(url: string) {
@@ -87,6 +101,7 @@ export function createXDiscovery(articles: Article[]): XDiscovery {
     const canonical = !article.meta.exclude && locations.get(entry.id);
     const published = canonical && instant(canonical.entry.published);
     const sources: XEntry['related'] = [];
+    const unlinkedLabels = new Set<string>();
     const displayed = new Set<string>();
     const contextLinks = (recorded ?? entry.related).flatMap<XCard['contextLinks'][number]>(link=>{
       const normalized = relationLabel(link.label);
@@ -98,6 +113,7 @@ export function createXDiscovery(articles: Article[]): XDiscovery {
       if (recorded) {
         const source = verifiedSource(link.url,targetId) ? link : targetId ? {...link,url} : undefined;
         if (source && !hasSource(sources,source)) sources.push(source);
+        if (!source && publicSourceLabel(link.label)) unlinkedLabels.add(link.label);
       }
       const legacy = /^(QUOTES|REPLY_TO): (https?:\/\/\S+)$/.exec(normalized);
       const legacyId = legacy ? statusId(legacy[2]!) : undefined;
@@ -116,7 +132,10 @@ export function createXDiscovery(articles: Article[]): XDiscovery {
         ...(duplicate ? {duplicate:true} : {}), ...(readerOnly ? {readerOnly:true} : {}),
         label:label + (target ? '（已保存）' : '（查看来源）'), url}];
     });
+    // Another eligible copy may already supply this label with a verified destination.
+    for (const {label} of sources) unlinkedLabels.delete(label);
     return {...entry, related:recorded ? sources : entry.related, authorId, url:`${article.url}#x-post-${entry.id}`, authorUrl:authorIds.has(authorId) ? authorUrl(authorId) : '',
+      ...(unlinkedLabels.size ? {unlinkedLabels:[...unlinkedLabels]} : {}),
       instant:time, timeLabel:time ? dateFormat.format(new Date(time)).replaceAll('/','-') : '原发日期未知',
       long:article.xReading!.kind==='ARTICLE' || chars.length>280, preview:chars.slice(0,280).join(''), contextLinks,
       readerUrl:published ? `/x/days/${dayFormat.format(new Date(published))}/?author=${authorId}#x-post-${entry.id}` : undefined,

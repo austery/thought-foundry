@@ -63,6 +63,7 @@
               <a href="{{ .url }}">保存的原文</a>
               <p>{{ .author }} · Post ID: {{ .id }}<br>原发时间：{{ .published }}<br>保存时间：{{ .saved }}<br>正文状态：{{ .status }}{{ if eq .status "UNVERIFIED" }}（完整性未知）{{ end }}<br>媒体状态：{{ .media }}{{ if eq .media "NOT_ARCHIVED" }}（媒体未存档）{{ end }}<br>上下文状态：{{ .context }}<br>已知缺失：{{ .gaps }}</p>
               {{ range .related }}<p>{{ .label }} · <a href="{{ .url }}">{{ .url }}</a></p>{{ end }}
+              {{- range .unlinkedLabels }}<p>{{ . }}</p>{{ end }}
             </details>
           </div>
         </div>
