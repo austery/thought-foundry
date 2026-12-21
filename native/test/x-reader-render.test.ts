@@ -1,14 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, cp } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, cp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { load } from 'cheerio';
 import { prepare, restore } from '../src/prepare.js';
 
-test('X originals render in the site shell with exact text, anchors, search metadata and exclusions',async()=>{
- const root=await mkdtemp(join(tmpdir(),'tf-x-render-'));const site=join(root,'source');
+test('X originals render in the site shell with exact text, anchors, search metadata and exclusions',async t=>{
+ const root=await mkdtemp(join(tmpdir(),'tf-x-render-'));
+ t.after(()=>rm(root,{recursive:true,force:true}));
+ const site=join(root,'source');
  const content=join(site,'src/content/clippings/x/daily/99');await mkdir(content,{recursive:true});
  for(const folder of ['css','js'])await cp(resolve('../src',folder),join(site,'src',folder),{recursive:true});
  const body='literal <script>alert(1)</script> & {{ source }} {% invalid {{\n第二行';
@@ -80,7 +82,8 @@ test('X originals render in the site shell with exact text, anchors, search meta
    .replace('i/status/123','i/status/712').replace('REPLY_TO: x:post:123','REPLY_TO: x:post:712');
  await writeFile(join(content,'answer.md'),question('134'));
  await writeFile(join(content,'ambiguous.md'),question('135')
-   .replace('</section>','<a href="https://x.com/i/status/123">REPLIES_TO: x:post:123</a>\n</section>'));
+   .replace('</section>','<a href="https://x.com/i/status/123">REPLIES_TO: x:post:123</a>\n'+
+     '<a href="https://x.com/i/status/999">QUOTES: x:post:999</a>\n</section>'));
  for (const [id,kind] of [['136','QUOTES'],['137','REPLY_TO']] as const) {
    await writeFile(join(content,id+'.md'),reply(id).replace('2026-09-13T07','2026-09-05T07')
      .replace('REPLY_TO: x:post:123',kind+': https://x.com/i/status/123'));
@@ -90,7 +93,11 @@ test('X originals render in the site shell with exact text, anchors, search meta
    .replace('</section>','<a href="https://x.com/fixture/status/123">QUOTES: https://x.com/fixture/status/123</a>\n</section>');
  await writeFile(join(content,'paired.md'),paired);
  await writeFile(join(content,'paired-missing.md'),paired.replace('x-post-138','x-post-139').replace('status/138','status/139')
-   .replaceAll('status/123','status/999').replace('x:post:123','x:post:999').replaceAll('QUOTES:', 'REPLY_TO:'));
+   .replaceAll('status/123','status/999').replace('QUOTES: x:post:123','REPLIES_TO: x:post:999').replace('QUOTES:', 'REPLY_TO:'));
+ const local=reply('140').replace('2026-09-13T07','2026-09-03T07')
+   .replace('REPLY_TO:', 'QUOTES:').replace('https://x.com/i/status/123','2026-09-13.md#x-post-123');
+ await writeFile(join(content,'local.md'),local);
+ await writeFile(join(content,'local-copy.md'),local.replace('2026-09-13.md#x-post-123','https://x.com/fixture/status/123'));
  const expanded=join(root,'expanded'),out=join(root,'thread-output');
  await prepare(site,expanded);
  execFileSync('hugo',['--source',expanded,'--destination',out],{stdio:'pipe'});
@@ -128,6 +135,7 @@ test('X originals render in the site shell with exact text, anchors, search meta
  assert.match(answers('#part-134 blockquote').text(),/回复的上文/);
  assert.equal(answers('#part-135 blockquote').length,0);
  assert.match(answers('#part-135').text(),/上文关系不明确/);
+ assert.match(answers('#part-135 .ref').text(),/被引原帖未收录/);
  assert.equal(answers('#part-135 .x-original-text').text(),body);
  assert.equal(answers('.thread').length,0);
  const legacy=load(await readFile(join(out,'x/days/2026-09-05/index.html'),'utf8'));
@@ -142,6 +150,11 @@ test('X originals render in the site shell with exact text, anchors, search meta
  assert.equal(pairedDay('#part-139 .ref').length,1);
  assert.match(pairedDay('#part-139 .ref').text(),/上文未收录/);
  assert.equal(pairedDay('#part-139 .source p a').length,2);
+ const copies=load(await readFile(join(out,'x/days/2026-09-03/index.html'),'utf8'));
+ assert.equal(copies('#part-140 blockquote a[href$="/unknown/#x-post-123"]').length,1);
+ assert.equal(copies('#part-140 .ref').length,0);
+ assert.equal(copies('#part-140 .source a[href$="/2026-09-13/#x-post-123"]').length,1);
+ assert.equal(copies('#part-140 .source a[href="https://x.com/fixture/status/123"]').length,1);
  const index=JSON.parse(await readFile(join(out,'x/authors/99/posts.json'),'utf8')) as {id:string;body:string}[];
  assert.equal(index.filter(p=>p.id==='123').length,1);
  assert.equal(index.find(p=>p.id==='123')?.body,body);

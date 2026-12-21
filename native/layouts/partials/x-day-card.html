@@ -48,7 +48,7 @@
                 {{ partial "x-day-status.html" $target }}
                 <a href="{{ .url }}">保存的原文</a> · <a href="{{ $target.source }}" target="_blank" rel="noopener noreferrer">原帖 ↗</a>
               </blockquote>
-            {{ else if and .missing (not $part.ambiguousReply) }}
+            {{ else if and .missing (or (eq .kind "quote") (not $part.ambiguousReply)) }}
               <a class="ref context" href="{{ .url }}">{{ if eq .kind "reply" }}上文{{ else }}被引原帖{{ end }}未收录 · 查看来源 ↗</a>
             {{ else }}
               <a class="ref context" href="{{ .url }}">{{ .label }} ↗</a>

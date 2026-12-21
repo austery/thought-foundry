@@ -32,11 +32,20 @@ export interface XDiscovery {
 }
 const dateFormat = new Intl.DateTimeFormat('zh-CN', {timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
 function instant(value: string): string { return value && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : ''; }
+function relationLabel(label: string): string { return label.replace(/^REPLIES_TO:/, 'REPLY_TO:'); }
 export function createXDiscovery(articles: Article[]): XDiscovery {
   const all = articles.filter(a => a.xReading);
   const eligible = all.filter(a => !a.meta.exclude);
   const authorIds = new Set(eligible.map(a => a.xReading!.authorId));
   const locations = new Map<string, {article: Article; entry: XEntry}>();
+  // Source provenance can refer to any eligible copy, even when a standalone wins.
+  const pages = new Map(eligible.map(article=>[article.url,article.xReading!.entries]));
+  function verifiedSource(url: string, targetId?: string) {
+    if (!url.startsWith('/')) return true;
+    const [path,fragment] = url.split('#');
+    return pages.get(path!)?.some(entry=>
+      (!targetId || entry.id===targetId) && (!fragment || fragment===`x-post-${entry.id}`));
+  }
   // Standalone originals win only in the derived browsing view; old pages remain.
   const priority = (a: Article) => a.xReading!.kind === 'DAILY_COLLECTION' ? 1 : 0;
   for (const article of [...eligible].sort((a,b) => priority(a)-priority(b) || ordinal(a.xReading!.date,b.xReading!.date) || ordinal(a.url,b.url))) {
@@ -45,12 +54,12 @@ export function createXDiscovery(articles: Article[]): XDiscovery {
       if (existing && (existing.article.xReading!.authorId !== article.xReading!.authorId || existing.entry.body !== entry.body)) throw new Error(`Conflicting X post ${entry.id}: ${existing.article.source} and ${article.source}`);
       if (!existing) locations.set(entry.id,{article,entry});
       else {
-        // An older standalone export can omit relations present on a daily copy.
+        // A daily copy can record a different source URL for the same relation.
         const related = [...existing.entry.related];
         for (const link of entry.related) {
-          if (!related.some(item => item.label === link.label)) related.push(link);
+          if (!related.some(item => item.label === link.label && item.url === link.url)) related.push(link);
         }
-        locations.set(entry.id,{article:existing.article,entry:{...existing.entry,related}});
+        existing.entry = {...existing.entry,related};
       }
     }
   }
@@ -69,22 +78,28 @@ export function createXDiscovery(articles: Article[]): XDiscovery {
     const canonical = !article.meta.exclude && locations.get(entry.id);
     const published = canonical && instant(canonical.entry.published);
     const sources: XEntry['related'] = [];
+    const displayed = new Set<string>();
     const contextLinks = entry.related.flatMap<XCard['contextLinks'][number]>(link=>{
-      const relation=/^(QUOTES|REPLIES_TO|REPLY_TO): x:post:(\d+)$/.exec(link.label);
+      const normalized = relationLabel(link.label);
+      const relation=/^(QUOTES|REPLY_TO): x:post:(\d+)$/.exec(normalized);
       const targetId=relation?.[2];
       const target=targetId ? locations.get(targetId) : undefined;
-      // A local path alone does not establish an eligible saved post identity.
-      if (link.url.startsWith('/') && !targetId) return [];
       const fallback = link.url.startsWith('/') && targetId && !target ? `https://x.com/i/status/${targetId}` : link.url;
       const url = target ? `${target.article.url}#x-post-${target.entry.id}` : fallback;
-      // Keep original external evidence, but never link to an unverified local path.
-      sources.push(link.url.startsWith('/') && link.url !== target?.article.url ? {...link,url} : link);
+      if (browsing) {
+        if (verifiedSource(link.url,targetId)) sources.push(link);
+        else if (targetId) sources.push({...link,url});
+        if (targetId && displayed.has(normalized)) return [];
+        if (targetId) displayed.add(normalized);
+      }
+      // A local path alone does not establish an eligible saved post identity.
+      if (link.url.startsWith('/') && !targetId) return [];
       // Suppress a duplicate shortcut only when a separate explicit relation exists.
       // The legacy URL never supplies a graph edge, target ID or coverage claim.
-      const legacy = /^(QUOTES|REPLY_TO|REPLIES_TO): (https?:\/\/(?:x|twitter)\.com\/\w+\/status\/(\d+))$/.exec(link.label);
+      const legacy = /^(QUOTES|REPLY_TO): (https?:\/\/(?:x|twitter)\.com\/\w+\/status\/(\d+)(?:[?#].*)?)$/.exec(normalized);
       const duplicate = legacy && legacy[2] === link.url &&
-        entry.related.some(other => other.label === `${legacy[1]}: x:post:${legacy[3]}`);
-      const kind = link.label.startsWith('QUOTES:') ? 'quote' : /^REPL(?:IES_TO|Y_TO):/.test(link.label) ? 'reply' : 'other';
+        entry.related.some(other => relationLabel(other.label) === `${legacy[1]}: x:post:${legacy[3]}`);
+      const kind = normalized.startsWith('QUOTES:') ? 'quote' : normalized.startsWith('REPLY_TO:') ? 'reply' : 'other';
       const label = kind === 'quote' ? '引用原帖' : kind === 'reply' ? '回复的原帖' : '相关来源';
       return [{kind, targetId:target?.entry.id, ...(targetId && !target ? {missing:true} : {}), ...(duplicate ? {duplicate:true} : {}),
         label:label + (target ? '（已保存）' : '（查看来源）'), url}];

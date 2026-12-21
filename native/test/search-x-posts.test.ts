@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, readFile, writeFile} from 'node:fs/promises';
+import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -25,8 +25,9 @@ interface SearchBundle {
   search(query: string): Promise<{results: {data(): Promise<SearchData>}[]}>;
 }
 
-test('real Pagefind queries resolve non-heading X matches to the correct saved posts', async () => {
+test('real Pagefind queries resolve non-heading X matches to the correct saved posts', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'tf-x-search-'));
+  t.after(() => rm(directory, {recursive:true, force:true}));
   const {index} = await createIndex();
   assert.ok(index);
   const entry = (id: string, text: string) => `<article id="x-post-${id}"><span id="x-post-heading-${id}"></span><div id="x-post-time-${id}">2026-09-18 ${id}:00</div><div>${text}</div></article>`;

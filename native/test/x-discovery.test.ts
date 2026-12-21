@@ -139,6 +139,24 @@ test('URL-only quote labels survive without inferring a local identity from a li
  assert.deepEqual(d.contexts,{});
  assert.deepEqual(d.threads,[]);
 });
+test('disclosures retain verified paths without using local URLs as relationship evidence',()=>{
+ const daily=article('1','99','DAILY_COLLECTION');
+ daily.id='daily';daily.url='/daily/';
+ const excluded=article('1','99','POST',{},true);
+ excluded.id='excluded';excluded.url='/excluded/';
+ const links=[
+   {label:'LINKS_TO: original',url:'/daily/#x-post-1'},
+   {label:'LINKS_TO: unknown',url:'/daily/#x-post-9'},
+   {label:'QUOTES: x:post:1',url:'/excluded/#x-post-1'},
+ ];
+ const source=article('2','99','POST',{related:links});
+ const d=createXDiscovery([daily,article('1'),excluded,source]);
+ const card=d.days[0]!.cards.find(c=>c.id==='2')!;
+ assert.deepEqual(card.related,[links[0],{label:'QUOTES: x:post:1',url:'/content/clippings/x/1/#x-post-1'}]);
+ assert.deepEqual(card.contextLinks.map(l=>l.kind),['quote']);
+ assert.deepEqual(d.threads,[]);
+ assert.deepEqual(source.xReading!.entries[0]!.related,links);
+});
 test('missing observed names never replace known labels and equal names stay distinguishable',()=>{
  const known=article('1','99','POST',{author:'Same name',observedName:'Same name'});
  const unnamed=article('2','99','POST',{author:'99',observedName:'',saved:'2026-09-23T00:00:00Z'});
