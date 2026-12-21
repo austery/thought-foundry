@@ -111,3 +111,55 @@ the post to 267 px, its source disclosure to 21 px and the date picker to
 37 px at desktop width. Compared with the original reader, date, source and
 thread disclosures matched in top margin, left and bottom padding and left
 border width, open and closed, at 390 and 1440 px.
+
+## Author reading room (2026-12-21)
+
+### Approved reading behavior
+
+Use the existing daily X reader, site header, themes, search and author
+archives. On desktop and mobile, select an author and date and read the full
+saved text. Keep originals first, group older discussions with new replies
+next, and put isolated replies last in the Reading tab. All retains activity
+order. A date without activity for the chosen author offers their latest
+dated entry. Author date navigation skips days without posts.
+
+Keep the author's installments in a single column in both modes. “只看作者”
+hides context in place. “带上下文” shows the directly quoted text or the
+known question with its own attribution and source. Do not infer a reply
+from a quote, a mention or the order of posts. Retain branches, identify
+missing context and do not repeat a quoted body in one sequence. Keep
+literal source text, times, original links and coverage caveats accessible.
+Do not add summaries, inferred views, engagement totals or third-party
+conversation captures.
+
+Read and bookmark each installment independently. Marking a day read applies
+only to visible groups and their posts dated that day in Toronto. Show an
+unread addition when the root is read and a saved follow-up is unread.
+Retain the existing browser storage format, legacy anchors and original
+search destinations. Searching an author's words should reach the matching
+post directly, including literal Chinese text spanning search tokens.
+
+### Data and verification
+
+Only the canonical, visible exports can supply daily posts, calendars,
+context or author results. The site never reads a private report or receipt.
+The same dated posts generate a disposable search file per author under
+`/x/authors/<id>/posts.json`. Only string ID, Toronto time label and original
+body are needed. Do not copy context text into the quoting author's index.
+Fetch only on search input. Global search remains Pagefind, including its
+author filter and original post fragments. Unknown dates stay in the archive.
+
+For a fixed-content comparison run `pnpm check`, `pnpm test`, `pnpm build`
+and `pnpm preview`. Compare route manifests, original text and source URLs,
+Pagefind fragments and the exact eligible set in the author files. Verify:
+
+- On the November 4, 2026 MacroMargin comment, switching modes hides and
+  restores the November 3 quote without moving to another page.
+- From either December 9 or 10, the dot-plot post and the next day's
+  short-link reply occur once each. Mark the earlier day read, check that
+  the later post stays unread, bookmark it, and return from saved items.
+- Search for a literal Chinese substring and for the reply's short link.
+  Check keyboard focus, direct entry, return position, an unavailable
+  author index, and slow results after changing author.
+- On a narrow phone and a desktop, check overflow, all four site themes,
+  missing context, long literal text and the no-script reading path.

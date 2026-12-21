@@ -1,9 +1,11 @@
-import { allRead, setRead } from './x-progress.mjs';
+import { allRead, hasUnreadAddition, setRead } from './x-progress.mjs';
+import { setupAuthorSearch } from './x-author-search.mjs';
 
 // Keep the complete static timeline usable when scripts or storage are unavailable.
 (() => {
-  const shell = document.querySelector('#shell[data-date]');
-  if (!(shell instanceof HTMLElement)) return;
+  const reader = document.querySelector('#shell[data-date]');
+  if (!(reader instanceof HTMLElement)) return;
+  const shell = reader;
   /** @typedef {{date:string,anchor:string,id:string,title:string}} Bookmark */
   /** @param {string} selector @param {ParentNode} [root] */
   function el(selector, root = document) {
@@ -24,12 +26,15 @@ import { allRead, setRead } from './x-progress.mjs';
   const source = /** @type {HTMLSelectElement} */ (get('x-source-filter'));
   /** @type {Array<(card:HTMLElement)=>boolean>} */
   const filters = [
-    (card) => card.dataset.reply !== 'true',
-    () => true,
+    () => true, // Reading groups originals, later additions and isolated replies.
+    () => true, // All retains reverse activity order.
     (card) => card.dataset.long === 'true',
     (card) => !!card.querySelector('.thread'),
     (card) => card.dataset.reply === 'true',
   ];
+  const parts = elements('#timeline [data-id]');
+  const initial = new URLSearchParams(location.search);
+  let solo = initial.get('view') === 'solo';
   let mode = 'day';
   let tab = 0;
   /** @type {number | undefined} */ let timer;
@@ -72,22 +77,25 @@ import { allRead, setRead } from './x-progress.mjs';
       notify('无法保存，本页关闭后更改将丢失');
     }
   }
-  /** @param {HTMLElement} card */
-  function record(card) {
+  /** @param {HTMLElement} part */
+  function record(part) {
+    const id = part.dataset.id || '';
+    const card = part.closest('article');
+    if (!card) throw new Error('Missing X Reader article');
     return {
-      date,
-      anchor: card.id,
-      id: card.dataset.post || card.id,
-      title: el('b', card).textContent + ' · ' + el('.text', card).textContent.slice(0, 90),
+      date: part.dataset.day || date,
+      anchor: 'x-card-' + id,
+      id,
+      title: el('.by b', card).textContent + ' · ' + el('.x-original-text', part).textContent.slice(0, 90),
     };
   }
   /** @param {Bookmark} item */
   function destination(item) {
-    return `/x/days/${item.date}/#x-card-${item.id}`;
+    return `/x/days/${item.date}/${solo ? '?view=solo' : ''}#x-card-${item.id}`;
   }
-  /** @param {HTMLElement} card */
-  function remember(card) {
-    last = record(card);
+  /** @param {HTMLElement} part */
+  function remember(part) {
+    last = record(part);
     persist();
     showResume();
   }
@@ -121,20 +129,75 @@ import { allRead, setRead } from './x-progress.mjs';
     button.classList.toggle('active', active);
     button.setAttribute('aria-pressed', String(active));
   }
-  // The lead may change when a parent arrives. Match previously saved members
-  // by post ID, but keep activity on different Toronto dates independent.
+  // Keep the original activity order for "All". Reading puts isolated replies last.
+  const replies = cards.filter(card => card.dataset.reply === 'true');
+  const heading = get('reply-heading');
+  const timeline = get('timeline');
+  const profile = get('profile');
+  const contextModes = elements('[data-context-mode]');
+  const days = elements('.dates a');
+  const authorSearch = /** @type {HTMLFormElement} */ (get('author-search'));
+  const searchAuthor = setupAuthorSearch(authorSearch, get('author-results'));
+  const members = new Map(cards.map(card => [
+    card, [...card.querySelectorAll('section[data-id]')].filter(part => part instanceof HTMLElement),
+  ]));
   /** @param {HTMLElement} card */
-  function memberIds(card) {
-    const ids = new Set([card.dataset.post || card.id]);
-    for (const part of card.querySelectorAll('.thread [data-day]')) {
-      if (part.getAttribute('data-day') === date) ids.add(part.id.slice('part-'.length));
-    }
-    return [...ids];
+  const dayParts = (card) => (members.get(card) || []).filter(part => part.dataset.day === date);
+  /** @param {HTMLElement} card */
+  const isRead = (card) => allRead(read, dayParts(card).map(part => part.dataset.id || ''));
+
+  /** @param {string} author */
+  function readerQuery(author) {
+    const params = new URLSearchParams();
+    if (author) params.set('author', author);
+    if (solo) params.set('view', 'solo');
+    return params.size ? '?' + params : '';
   }
-  /** @param {HTMLElement} card */
-  const isRead = (card) => allRead(read, memberIds(card));
-  /** @param {HTMLElement} card */
-  const savedIds = (card) => memberIds(card).filter((id) => saved.has(id));
+
+  function navigation() {
+    const author = source.value;
+    const option = source.selectedOptions[0];
+    const dates = author ? option?.dataset.dates?.trim().split(' ') || [] : days.map(a => a.textContent);
+    const allowed = new Set(dates);
+    const index = dates.indexOf(date);
+    const query = readerQuery(author);
+    history.replaceState(null, '', location.pathname + query + location.hash);
+    showResume();
+    shell.classList.toggle('solo', solo);
+    shell.classList.toggle('focused', !!author);
+    for (const button of contextModes) select(button, (button.dataset.contextMode === 'solo') === solo);
+    for (const day of days) {
+      day.hidden = !allowed.has(day.textContent);
+      day.setAttribute('href', '/x/days/' + day.textContent + '/' + query);
+    }
+    for (const link of elements('[data-step]')) {
+      const target = dates[index + Number(link.dataset.step)];
+      link.hidden = !target;
+      if (target) link.setAttribute('href', '/x/days/' + target + '/' + query);
+    }
+    for (const list of elements('[data-calendar]')) {
+      list.hidden = list.dataset.calendar !== author;
+      if (!list.hidden) for (const link of list.querySelectorAll('a')) link.search = query;
+    }
+    searchAuthor(author);
+    if (author) {
+      const card = cards.find(c => c.dataset.author === author);
+      if (!card) return;
+      el('.avatar', profile).textContent = el('.avatar', card).textContent;
+      const name = el('a', profile);
+      name.textContent = option?.dataset.name || author;
+      name.setAttribute('href', '/x/authors/' + author + '/');
+      el('small', profile).textContent = card.querySelector('.handle')?.textContent || '';
+    }
+  }
+
+  function arrange() {
+    if (tab === 0) {
+      const additions = cards.filter(card => card.id !== 'x-card-' + card.dataset.post);
+      timeline.append(...additions, heading, ...replies);
+    }
+    else timeline.append(...cards);
+  }
 
   function update() {
     const bookmarks = mode === 'saved';
@@ -142,58 +205,80 @@ import { allRead, setRead } from './x-progress.mjs';
     get('bookmarks').hidden = !bookmarks;
     if (bookmarks) showBookmarks();
     source.hidden = get('authors').hidden = tabBar.hidden = bookmarks;
-    el('h1').textContent = bookmarks ? '我的收藏' : date;
+    el('[role=group]', shell).hidden = bookmarks;
+    authorSearch.hidden = profile.hidden = bookmarks || !source.value;
+    el('h1', shell).textContent = bookmarks ? '我的收藏' : date;
     el('.top small').hidden = bookmarks;
     modes.forEach((button) => select(button, button.dataset.mode === mode));
-    el('small', modes[1]).textContent = String(cards.filter((c) => !isRead(c)).length);
+    const scoped = cards.filter(c => !source.value || source.value === c.dataset.author);
+    el('small', modes[0]).textContent = '共 ' + scoped.length;
+    el('small', modes[1]).textContent = String(scoped.filter(c => !isRead(c)).length);
     el('small', modes[2]).textContent = String(saved.size);
     for (const button of elements('#authors button'))
       if (button instanceof HTMLButtonElement) select(button, source.value === button.value);
-    const base = cards.filter(
-      (c) => (!source.value || source.value === c.dataset.author) && (mode !== 'unread' || !isRead(c)),
-    );
+    const base = scoped.filter(c => mode !== 'unread' || !isRead(c));
     tabs.forEach((button, i) => {
       select(button, tab === i);
       el('small', button).textContent = String(base.filter(filters[i] ?? Boolean).length);
     });
     const visible = new Set(base.filter(filters[tab] ?? Boolean));
+    heading.hidden = tab !== 0 || !replies.some(card => visible.has(card));
     for (const card of cards) {
-      const bookmarked = savedIds(card).length > 0;
       card.hidden = !visible.has(card);
-      const check = el('[data-read]', card);
-      check.textContent = isRead(card) ? '✓' : '○';
-      check.setAttribute('aria-label', isRead(card) ? '标为未读' : '标为已读');
-      const star = el('[data-save]', card);
-      star.setAttribute('aria-label', bookmarked ? '取消收藏' : '收藏');
-      star.setAttribute('aria-pressed', String(bookmarked));
+      const badge = card.querySelector('[data-unread-addition]');
+      if (badge instanceof HTMLElement) {
+        const ids = (members.get(card) || []).map(part => part.dataset.id || '');
+        badge.hidden = !hasUnreadAddition(read, ids);
+      }
+    }
+    for (const part of parts) {
+      const id = part.dataset.id || '';
+      const check = el('[data-read]', part);
+      check.textContent = read.has(id) ? '✓ 已读' : '标为已读';
+      check.setAttribute('aria-label', read.has(id) ? '标为未读' : '标为已读');
+      const star = el('[data-save]', part);
+      star.setAttribute('aria-label', saved.has(id) ? '取消收藏' : '收藏');
+      star.setAttribute('aria-pressed', String(saved.has(id)));
     }
     const count = bookmarks ? saved.size : visible.size;
     get('count').textContent = count ? `共 ${count} 条 · 已到末尾` : '暂无内容';
     get('finish').hidden = bookmarks || !visible.size;
     get('finish').onclick = () => {
-      visible.forEach((card) => setRead(read, memberIds(card), true));
-      const end = [...visible].at(-1);
+      const selected = elements('#timeline article:not([hidden])').flatMap(dayParts);
+      setRead(read, selected.map(part => part.dataset.id || ''), true);
+      const end = selected.at(-1);
       if (end) remember(end);
       update();
     };
-    get('replies').hidden = bookmarks || tab !== 0 || !base.some((c) => c.dataset.reply === 'true');
   }
 
   /** @param {number} index */
   function choose(index) {
     tab = index;
+    arrange();
     update();
     window.scrollTo(0, 0);
   }
   /** @param {string} value */
   function byAuthor(value) {
     source.value = value;
-    choose(1);
+    const latest = source.selectedOptions[0]?.dataset.latest;
+    if (latest) {
+      // Restore the prior selection before leaving, including for back/forward cache.
+      source.value = new URLSearchParams(location.search).get('author') || '';
+      location.assign('/x/days/' + latest + '/' + readerQuery(value));
+      return;
+    }
+    mode = 'day';
+    history.replaceState(null, '', location.pathname + location.search);
+    navigation();
+    choose(0);
   }
   for (const option of [...source.options].slice(1)) {
     const button = document.createElement('button');
     button.value = option.value;
     button.textContent = option.textContent;
+    button.title = option.textContent;
     button.onclick = () => byAuthor(source.value === button.value ? '' : button.value);
     get('authors').append(button);
   }
@@ -202,12 +287,27 @@ import { allRead, setRead } from './x-progress.mjs';
     (button) =>
       (button.onclick = () => {
         mode = button.dataset.mode || 'day';
-        source.value = '';
-        choose(mode === 'day' ? 0 : 1);
+        if (mode === 'saved') {
+          source.value = '';
+          navigation();
+        }
+        choose(0);
       }),
   );
   tabs.forEach((button, i) => (button.onclick = () => choose(i)));
-  get('replies').onclick = () => choose(4);
+  el('button', profile).onclick = () => byAuthor('');
+  for (const button of contextModes) button.onclick = () => {
+    const edge = el('.toolbar', shell).getBoundingClientRect().bottom;
+    const anchor = elements('#timeline [data-id]').find(part => part.getBoundingClientRect().bottom > edge);
+    const before = anchor?.getBoundingClientRect().top;
+    solo = button.dataset.contextMode === 'solo';
+    navigation();
+    if (anchor && before !== undefined) {
+      const after = anchor.getBoundingClientRect();
+      if (before + after.height <= edge) anchor.scrollIntoView();
+      else window.scrollBy(0, after.top - before);
+    }
+  };
 
   // Only turn literal X short URLs into anchors. Never interpret post markup.
   for (const text of elements('.text')) {
@@ -225,72 +325,56 @@ import { allRead, setRead } from './x-progress.mjs';
     );
   }
   for (const card of cards) {
-    const id = card.dataset.post || card.id;
-    const check = el('[data-read]', card);
-    const star = el('[data-save]', card);
+    const focus = el('[data-focus-author]', card);
+    focus.hidden = false;
+    focus.onclick = () => byAuthor(card.dataset.author || '');
+  }
+  for (const part of parts) {
+    const id = part.dataset.id || '';
+    const check = el('[data-read]', part);
+    const star = el('[data-save]', part);
     check.hidden = star.hidden = false;
     check.onclick = () => {
-      const markRead = !isRead(card);
-      setRead(read, memberIds(card), markRead);
-      if (markRead) remember(card);
-      else persist();
+      if (read.delete(id)) persist();
+      else {
+        read.add(id);
+        remember(part);
+      }
       update();
     };
     star.onclick = () => {
-      const matches = savedIds(card);
-      if (matches.length > 1) {
-        mode = 'saved';
-        choose(1);
-        notify('本串有多条收藏，请逐条管理');
-        return;
-      }
-      if (matches[0]) saved.delete(matches[0]);
-      else saved.set(id, record(card));
+      if (!saved.delete(id)) saved.set(id, record(part));
       persist();
       update();
     };
-    card.classList.add('tone-' + (Number(card.dataset.author?.slice(-2)) % 4));
-    const text = el('.x-original-text', card);
-    if (text.textContent.length > 180 || text.textContent.split('\n').length > 5) {
-      const button = el('.more', card);
-      button.hidden = false;
-      text.classList.add('preview');
-      button.onclick = () => {
-        const collapsed = text.classList.toggle('preview');
-        button.setAttribute('aria-expanded', String(!collapsed));
-        button.textContent = collapsed ? '展开全文 ↓' : '收起 ↑';
-        if (collapsed) card.scrollIntoView();
-        remember(card);
-      };
-    }
-    const thread = card.querySelector('.thread');
-    if (thread instanceof HTMLDetailsElement)
-      el('summary', thread).onclick = () => {
-        if (!thread.open) remember(card);
-      };
   }
 
   function reveal() {
     const fragment = location.hash.slice(1);
-    const post = /^x-card-(\d+)$/.exec(fragment)?.[1];
-    const target =
-      document.getElementById(fragment) || (post ? document.getElementById('part-' + post) : null);
-    if (!target && post) notify('这一天已找不到该推文');
+    const post = /^(?:x-card-|x-post-|part-)(\d+)$/.exec(fragment)?.[1];
+    if (!post) return;
+    const target = document.getElementById('part-' + post);
     const card = target?.closest('.x-entry');
-    if (!(card instanceof HTMLElement) || !(target instanceof HTMLElement)) return;
-    mode = 'day';
-    tab = 1;
-    source.value = '';
-    update();
-    const thread = target.closest('.thread') || card.querySelector('.thread');
-    if (thread instanceof HTMLDetailsElement) thread.open = true;
-    const more = el('.more', card);
-    if (!thread && !more.hidden && more.getAttribute('aria-expanded') === 'false') more.click();
+    if (!(card instanceof HTMLElement) || !target) {
+      notify('这一天已找不到该推文');
+      return;
+    }
+    if (mode === 'saved' || card.hidden) {
+      mode = 'day';
+      tab = 0;
+      if (source.value && card.dataset.author !== source.value) source.value = '';
+      navigation();
+      arrange();
+      update();
+    }
+    target.focus({preventScroll:true});
     target.scrollIntoView();
   }
   get('modes').hidden = false;
-  source.value = '';
-  showResume();
+  source.value = initial.get('author') || '';
+  if (source.selectedIndex < 0 || source.selectedOptions[0]?.dataset.latest) source.value = '';
+  navigation();
+  arrange();
   update();
   reveal();
   window.addEventListener('hashchange', reveal);

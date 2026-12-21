@@ -92,6 +92,51 @@ test('daily navigation remains within eligible same-author collections',()=>{
  const newer=article('2','99','DAILY_COLLECTION');const other=article('3','88','DAILY_COLLECTION');
  const d=createXDiscovery([newer,other,older]);assert.equal(d.reading.a1!.next,newer.url);assert.equal(d.reading.a2!.previous,older.url);assert.equal(d.reading.a3!.previous,'');
 });
+
+test('the daily reader uses one eligible hop, even with quotes, duplicates and conflicting reply links',()=>{
+ const quote = (id:string)=>({label:`QUOTES: x:post:${id}`,url:`https://x.com/i/status/${id}`});
+ const hidden = article('8','88','POST',{body:'Hidden quote'},true);
+ const root = article('1','99','POST',{related:[quote('2'),quote('8')]});
+ const cited = article('2','88','POST',{related:[quote('1')],body:'<literal> & text'});
+ const daily = article('2','88','DAILY_COLLECTION',{body:'<literal> & text'});
+ daily.id = 'duplicate';
+ const conflict = reply('4','1',{related:['1','2'].map(id=>({label:`REPLY_TO: x:post:${id}`,url:'https://x.com/'}))});
+ const d = createXDiscovery([root,cited,daily,reply('3','2'),conflict,hidden]);
+ const cards=d.days[0]!.cards;
+ assert.equal(cards.length,4);
+ assert.equal(cards.find(c=>c.id==='1')!.contextLinks[0]!.kind,'quote');
+ assert.equal(cards.find(c=>c.id==='1')!.contextLinks[0]!.targetId,'2');
+ assert.equal(cards.find(c=>c.id==='1')!.contextLinks[1]!.targetId,undefined);
+ assert.equal(cards.find(c=>c.id==='3')!.contextLinks[0]!.kind,'reply');
+ assert.equal(cards.find(c=>c.id==='4')!.ambiguousReply,true);
+ assert.equal(d.contexts['2']!.body,'<literal> & text');
+ assert.ok(!('contextLinks' in d.contexts['2']!));
+ assert.ok(!JSON.stringify(d.contexts).includes('Hidden quote'));
+ assert.deepEqual(d.authorPosts['88'],[{id:'2', timeLabel:'2026-09-19 00:00',body:'<literal> & text'}]);
+ assert.ok(!JSON.stringify(d.authorPosts['99']).includes('<literal>'));
+ assert.ok(!JSON.stringify(d.authorPosts).includes('Hidden quote'));
+ assert.equal(d.reading.a8!.cards[0]!.readerUrl,undefined);
+ assert.equal(d.reading.a3!.cards[0]!.readerUrl,'/x/days/2026-09-19/?author=99#x-post-3');
+ assert.equal(d.threads.length,0);
+});
+
+test('author dates and previews come from visible Toronto activity, not save time or other authors',()=>{
+ const root = article('1','99','POST',{published:'2026-09-19T03:59:00Z'});
+ const addition = reply('2','1',{published:'2026-09-20T04:00:00Z'});
+ const d=createXDiscovery([root,addition,article('3','88'),article('4','99','POST',{},true),article('5','99','POST',{published:'unknown'})]);
+ assert.deepEqual(d.calendars['99']!.map(day=>[day.date,day.preview]),[['2026-09-20','Body 2'],['2026-09-18','Body 1']]);
+ assert.equal(d.reading.a5!.cards[0]!.readerUrl,undefined);
+ assert.deepEqual(d.authorPosts['99']!.map(p=>p.id),['2','1']);
+ assert.equal(d.reading.a1!.cards[0]!.readerUrl,'/x/days/2026-09-18/?author=99#x-post-1');
+});
+
+test('URL-only quote labels survive without inferring a local identity from a link',()=>{
+ const url='https://x.com/author/status/1';
+ const d=createXDiscovery([article('1'),article('2','99','POST',{related:[{label:'QUOTES: '+url,url}]})]);
+ assert.deepEqual(d.reading.a2!.cards[0]!.contextLinks,[{kind:'quote',label:'引用原帖（查看来源）',targetId:undefined,url}]);
+ assert.deepEqual(d.contexts,{});
+ assert.deepEqual(d.threads,[]);
+});
 test('missing observed names never replace known labels and equal names stay distinguishable',()=>{
  const known=article('1','99','POST',{author:'Same name',observedName:'Same name'});
  const unnamed=article('2','99','POST',{author:'99',observedName:'',saved:'2026-09-23T00:00:00Z'});

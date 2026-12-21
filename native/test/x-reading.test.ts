@@ -12,6 +12,12 @@ test('daily source becomes literal cards with stable identity and related links'
   assert.equal(result.entries[0]!.related[0]!.url,'https://x.com/i/status/456');
   assert.equal(result.entries[0]!.status,'UNVERIFIED');
 });
+test('a long escaped author post stays literal and cannot fabricate a reply edge',()=>{
+ const text='token'.repeat(1000)+'\n&lt;a href=&quot;https://x.com/i/status/7&quot;&gt;REPLY_TO: x:post:7&lt;/a&gt; &amp;lt;';
+ const post=readX(meta,section.replace('中文',text))!.entries[0]!;
+ assert.equal(post.body,'token'.repeat(1000)+'\n<a href="https://x.com/i/status/7">REPLY_TO: x:post:7</a> &lt;\n<script> & {{ source }}');
+ assert.deepEqual(post.related.map(l=>l.label),['QUOTES: x:post:456']);
+});
 test('rejects unsupported or conflicting exports and unsafe relation URLs',()=>{
   assert.throws(()=>readX(meta,section+section),/duplicate/);
   assert.throws(()=>readX({...meta,x_author_id:'98'},section),/author mismatch/);

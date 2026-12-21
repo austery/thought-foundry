@@ -10,12 +10,17 @@ export interface XCard extends XEntry {
   branch?: number;
   parent?: string;
   replies?: string[];
-  contextLinks: {label: string; url: string}[];
+  readerUrl?: string;
+  ambiguousReply?: boolean;
+  contextLinks: {kind: 'quote'|'reply'|'other'; targetId?: string; label: string; url: string}[];
 }
 export interface XAuthor { id: string; name: string; url: string; count: number; }
 export interface XFeed {url: string; title: string; authorId: string; cards: XCard[]; previous: string; next: string;}
 export interface XDay {date: string; url: string; cards: XCard[]; previous: string; next: string;}
 export interface XDiscovery {
+  contexts: Record<string, Pick<XCard,'author'|'authorId'|'body'|'source'|'timeLabel'|'status'|'media'|'context'>>;
+  calendars: Record<string, {date:string; preview:string}[]>;
+  authorPosts: Record<string, Pick<XCard,'id'|'timeLabel'|'body'>[]>;
   threads: XThread[];
   redirects: {from:string; to:string}[];
   days: XDay[];
@@ -54,23 +59,41 @@ export function createXDiscovery(articles: Article[]): XDiscovery {
     if (!old || ordinal(candidate.saved,old.saved)>0 || (candidate.saved===old.saved && ordinal(candidate.tie,old.tie)<0)) labels.set(id,candidate);
   }
   const authorUrl=(id:string)=>`/x/authors/${id}/`;
+  const dayFormat = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'});
   function card(article: Article, entry: XEntry): XCard {
     const authorId=article.xReading!.authorId, time=instant(entry.published);
     const chars=Array.from(entry.body);
-    return {...entry,authorId,author:entry.author,url:`${article.url}#x-post-${entry.id}`,authorUrl:authorIds.has(authorId) ? authorUrl(authorId) : '',instant:time,timeLabel:time ? dateFormat.format(new Date(time)).replaceAll('/','-') : '原发日期未知',long:article.xReading!.kind==='ARTICLE' || chars.length>280,preview:chars.slice(0,280).join(''),contextLinks:entry.related.flatMap(link=>{
-      const targetId=/^(?:QUOTES|REPLIES_TO|REPLY_TO): x:post:(\d+)$/.exec(link.label)?.[1];
+    const canonical = !article.meta.exclude && locations.get(entry.id);
+    const published = canonical && instant(canonical.entry.published);
+    const contextLinks = entry.related.flatMap<XCard['contextLinks'][number]>(link=>{
+      const relation=/^(QUOTES|REPLIES_TO|REPLY_TO): x:post:(\d+)$/.exec(link.label);
+      const targetId=relation?.[2];
       const target=targetId ? locations.get(targetId) : undefined;
       // A local path alone does not establish an eligible saved post identity.
       if (link.url.startsWith('/') && !targetId) return [];
       const fallback = link.url.startsWith('/') && targetId && !target ? `https://x.com/i/status/${targetId}` : link.url;
-      const kind=link.label.startsWith('QUOTES:')?'引用原帖':/^REPL(?:IES_TO|Y_TO):/.test(link.label)?'回复的原帖':'相关来源';
-      return [{label:target ? `${kind}（已保存）` : `${kind}（查看来源）`,url:target ? `${target.article.url}#x-post-${target.entry.id}` : fallback}];
-    })};
+      // Older URL-only references keep their labels but cannot establish identity.
+      const kind = link.label.startsWith('QUOTES:') ? 'quote' : /^REPL(?:IES_TO|Y_TO):/.test(link.label) ? 'reply' : 'other';
+      const label = kind === 'quote' ? '引用原帖' : kind === 'reply' ? '回复的原帖' : '相关来源';
+      return [{kind, targetId:target?.entry.id, label:label + (target ? '（已保存）' : '（查看来源）'),
+        url:target ? `${target.article.url}#x-post-${target.entry.id}` : fallback}];
+    });
+    return {...entry, authorId, url:`${article.url}#x-post-${entry.id}`, authorUrl:authorIds.has(authorId) ? authorUrl(authorId) : '',
+      instant:time, timeLabel:time ? dateFormat.format(new Date(time)).replaceAll('/','-') : '原发日期未知',
+      long:article.xReading!.kind==='ARTICLE' || chars.length>280, preview:chars.slice(0,280).join(''), contextLinks,
+      readerUrl:published ? `/x/days/${dayFormat.format(new Date(published))}/?author=${authorId}#x-post-${entry.id}` : undefined,
+    };
   }
   const cards=[...locations.values()].map(({article,entry})=>card(article,entry)).sort((a,b)=>-ordinal(a.instant,b.instant)||ordinal(a.id,b.id));
   const authorNames = [...authorIds].map(id => ({id, name:labels.get(id)?.name || id}));
   const authors=authorNames.map(({id,name})=>({id,name:authorNames.filter(a=>a.name===name).length>1 ? `${name} · ${id}` : name,url:authorUrl(id),count:cards.filter(c=>c.authorId===id).length})).sort((a,b)=>a.name.localeCompare(b.name,'zh')||ordinal(a.id,b.id));
   const {threads, links, collapse} = groupThreads(cards);
+  // One hop only. Never traverse the unfiltered reading pages to resolve context.
+  const targets = new Set(cards.flatMap(c=>c.contextLinks.map(link=>link.targetId)));
+  const contexts: XDiscovery['contexts'] = {};
+  for (const {id,author,authorId,body,source,timeLabel,status,media,context} of cards) {
+    if (targets.has(id)) contexts[id] = {author,authorId,body,source,timeLabel,status,media,context};
+  }
   const redirects:XDiscovery['redirects']=[];
   const feeds:XFeed[]=[];
   function addFeed(authorId:string, title:string, base:string, originals:XCard[], legacy:boolean) {
@@ -94,14 +117,25 @@ export function createXDiscovery(articles: Article[]): XDiscovery {
     const daily=eligible.filter(a=>a.xReading!.authorId===author.id && a.xReading!.kind==='DAILY_COLLECTION').sort((a,b)=>ordinal(a.xReading!.date,b.xReading!.date)||ordinal(a.url,b.url));
     daily.forEach((a,i)=>{reading[a.id]!.previous=daily[i-1]?.url||'';reading[a.id]!.next=daily[i+1]?.url||'';});
   }
-  const dayFormat = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'});
   const byDay = new Map<string,XCard[]>();
+  const authorPosts: XDiscovery['authorPosts'] = {};
   for (const card of cards) {
     if (!card.instant) continue;
     const date = dayFormat.format(new Date(card.instant));
     byDay.set(date, [...byDay.get(date) ?? [], card]);
+    // Author search uses the same visible, dated, deduplicated originals as the reader.
+    const {id, authorId, timeLabel, body} = card;
+    (authorPosts[authorId] ??= []).push({id,timeLabel,body});
   }
   const days: XDay[] = [...byDay].sort(([a],[b])=>ordinal(b,a)).map(([date,items])=>({date,url:`/x/days/${date}/`,cards:collapse(items),previous:'',next:''}));
   days.forEach((day,i)=>{day.previous=days[i+1]?.url || '';day.next=days[i-1]?.url || '';});
-  return {authors,feeds,reading,days,threads,redirects};
+  const calendars: XDiscovery['calendars'] = {};
+  for (const day of days) {
+    for (const authorId of new Set(day.cards.map(c=>c.authorId))) {
+      const posts = day.cards.filter(c=>c.authorId===authorId);
+      const lead = posts.find(c=>c.thread || !c.contextLinks.some(link=>link.kind==='reply')) ?? posts[0]!;
+      (calendars[authorId] ??= []).push({date:day.date, preview:Array.from(lead.preview).slice(0,24).join('')});
+    }
+  }
+  return {authors,feeds,reading,days,threads,redirects,contexts,calendars,authorPosts};
 }

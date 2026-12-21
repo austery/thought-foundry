@@ -6,6 +6,18 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createIndex, close} from 'pagefind';
 import {matchingXPosts, type SearchAnchor} from '../../src/js/search-x-posts.mjs';
+import {matchPosts} from '../../src/js/x-author-search.mjs';
+
+test('author lookup matches literal Chinese substrings and keeps each cross-day post addressable',()=>{
+  const posts=[
+    {id:'2130921535150195097',timeLabel:'2026-12-10 02:04',body:'https://t.co/Example'},
+    {id:'2130765953248219347',timeLabel:'2026-12-09 15:46',body:'推演最新点阵图\n<script> & {{ text }}'},
+  ];
+  assert.deepEqual(matchPosts(posts,' 点阵图 '),[posts[1]]);
+  assert.deepEqual(matchPosts(posts,'EXAMPLE'),[posts[0]]);
+  assert.deepEqual(matchPosts(posts,'<script> & {{'),[posts[1]]);
+  assert.deepEqual(matchPosts(posts,'  '),[]);
+});
 
 interface SearchData {url: string; anchors: SearchAnchor[]; locations: number[];}
 interface SearchBundle {

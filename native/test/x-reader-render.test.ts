@@ -62,6 +62,21 @@ test('X originals render in the site shell with exact text, anchors, search meta
  await writeFile(join(content,'namesake.md'),doc.replaceAll('99','77').replaceAll('123','712')
    .replace('2026-09-13T07','2026-09-11T07'));
  await writeFile(join(content,'older.md'),reply('128').replace('2026-09-13T07','2026-09-10T07'));
+ const quote=reply('129').replace('REPLY_TO:', 'QUOTES:').replace('2026-09-13T07','2026-09-09T07')
+   .replace('literal &lt;script', 'long_token_'.repeat(200)+' &lt;script');
+ await writeFile(join(content,'quote.md'),quote);
+ await writeFile(join(content,'private.md'),doc.replaceAll('123','777').replace('x_source: x','exclude: true\nx_source: x').replace('literal &lt;script','excluded-only &lt;script'));
+ await writeFile(join(content,'missing.md'),quote.replaceAll('129','130').replaceAll('123','777').replace('2026-09-09T07','2026-09-08T07'));
+ const sameQuote = (id:string) => reply(id).replace('2026-09-13T07','2026-09-07T07')
+   .replace('REPLY_TO: x:post:123','QUOTES: x:post:123');
+ await writeFile(join(content,'repeat.md'),sameQuote('131'));
+ await writeFile(join(content,'repeat-reply.md'),sameQuote('132')
+   .replace('</section>','<a href="https://x.com/i/status/131">REPLY_TO: x:post:131</a>\n</section>'));
+ const question = (id:string) => reply(id).replace('2026-09-13T07','2026-09-06T07')
+   .replace('i/status/123','i/status/712').replace('REPLY_TO: x:post:123','REPLY_TO: x:post:712');
+ await writeFile(join(content,'answer.md'),question('134'));
+ await writeFile(join(content,'ambiguous.md'),question('135')
+   .replace('</section>','<a href="https://x.com/i/status/123">REPLIES_TO: x:post:123</a>\n</section>'));
  const expanded=join(root,'expanded'),out=join(root,'thread-output');
  await prepare(site,expanded);
  execFileSync('hugo',['--source',expanded,'--destination',out],{stdio:'pipe'});
@@ -76,9 +91,40 @@ test('X originals render in the site shell with exact text, anchors, search meta
  assert.match(thread('#x-post-125 .x-gap').text(),/分支 3/);
  const replyPage=load(await readFile(join(out,'content/clippings/x/daily/99/reply/index.html'),'utf8'));
  assert.equal(replyPage('#x-post-124 [data-pagefind-ignore] a[href="/x/threads/123/#x-post-124"]').length,1);
+ assert.equal(replyPage('#x-post-124 a[data-pagefind-ignore][href="/x/days/2026-09-13/?author=99#x-post-124"]').length,1);
+ const cited=load(await readFile(join(out,'x/days/2026-09-09/index.html'),'utf8'));
+ assert.equal(cited('blockquote .text').text(),body);
+ assert.equal(cited('blockquote script').length,0);
+ assert.match(cited('blockquote').text(),/99 · 2026-09-13/);
+ assert.equal(cited('#x-post-129 .x-original-text').text(),body.replace('literal','long_token_'.repeat(200)));
+ assert.equal(cited('.thread').length,0);
+ assert.equal(cited('[data-context-mode]').length,2);
+ assert.equal(cited('[data-pagefind-body]').length,0);
+ const missing=load(await readFile(join(out,'x/days/2026-09-08/index.html'),'utf8'));
+ assert.equal(missing('blockquote').length,0);
+ assert.doesNotMatch(missing.html(),/excluded-only/);
+ assert.match(missing('.ref').text(),/未收录/);
+ const repeated=load(await readFile(join(out,'x/days/2026-09-07/index.html'),'utf8'));
+ assert.equal(repeated('blockquote').length,1);
+ assert.equal(repeated('#part-132 a[href="#context-131-123"]').length,1);
+ assert.equal(repeated('#context-131-123 .text').text(),body);
+ const answers=load(await readFile(join(out,'x/days/2026-09-06/index.html'),'utf8'));
+ assert.equal(answers('#x-source-filter option[value="77"]').attr('data-latest'),'2026-09-11');
+ assert.equal(answers('#x-card-134[data-reply=true] blockquote').length,1);
+ assert.match(answers('#part-134 blockquote').text(),/回复的上文/);
+ assert.equal(answers('#part-135 blockquote').length,0);
+ assert.match(answers('#part-135').text(),/上文关系不明确/);
+ assert.equal(answers('#part-135 .x-original-text').text(),body);
+ assert.equal(answers('.thread').length,0);
+ const index=JSON.parse(await readFile(join(out,'x/authors/99/posts.json'),'utf8')) as {id:string;body:string}[];
+ assert.equal(index.filter(p=>p.id==='123').length,1);
+ assert.equal(index.find(p=>p.id==='123')?.body,body);
+ assert.equal(index.filter(p=>p.id==='777'||p.id==='712').length,0);
+ assert.doesNotMatch(JSON.stringify(index),/excluded-only/);
  const earlier=load(await readFile(join(out,'x/days/2026-09-12/index.html'),'utf8'));
  assert.equal(earlier('#x-card-126[data-reply=true]').length,1);
  assert.equal(earlier('.thread').length,0);
+ assert.match(earlier('#x-card-126').text(),/上文未收录/);
  assert.match(earlier('#x-card-126 .x-status').text(),/上下文状态：UNKNOWN/);
  assert.match(earlier('#x-card-126 .actions details').text(),/Post ID: 126/);
  assert.match(earlier('#x-source-filter option[value="99"]').text(),/Fixture · 99/);
@@ -92,9 +138,17 @@ test('X originals render in the site shell with exact text, anchors, search meta
  assert.equal(grouped('#x-card-123[data-reply=false] .thread .text').length,4);
  assert.equal(grouped('#part-125 .text').text(),body);
  assert.equal(grouped('#part-125 a[href="#part-123"]').length,1);
+ assert.equal(grouped('#x-card-123 .x-original-text').length,4);
+ assert.equal(grouped('#x-card-123 [data-read]').length,4);
+ assert.equal(grouped('#x-card-123 [data-save]').length,4);
+ assert.equal(grouped('details.thread').length,0);
+ assert.equal(grouped('#part-125 #x-post-125').length,1);
+ assert.match(grouped('#part-125').text(),/分支 3/);
  assert.equal(grouped('.thread script').length,0);
  const long=load(await readFile(join(out,'x/long/index.html'),'utf8'));
- assert.equal(long('.x-entry').length,1);
+ assert.equal(long('.x-entry').length,3);
+ assert.equal(long('#x-card-123').length,1);
+ assert.equal(long('.x-original-text').filter((_,el)=>long(el).text().startsWith('long_token_')).length,2);
  assert.equal(long('[data-pagefind-body]').length,0);
  await writeFile(join(content,'invalid.md'),doc.replace('x_source: x','x_source: x\nlayout: bogus'));
  await assert.rejects(prepare(site,join(root,'invalid-stage')),/Unsupported layout bogus/);
