@@ -107,9 +107,14 @@ export async function prepare(site: string, destination: string, cacheFile?: str
   }
   const {slug,cache} = makeSlugger(seed);
   const model = createModel(articles,slug);
-  const discovery = createXDiscovery(articles);
+  const {authorPosts, ...discovery} = createXDiscovery(articles);
   await writeFile(join(destination,'data','xdiscovery.json'),JSON.stringify(discovery));
   await writeFile(join(destination,'static','x-authors.json'),JSON.stringify(discovery.authors));
+  for (const [id, posts] of Object.entries(authorPosts)) {
+    const folder = join(destination,'static','x','authors',id);
+    await mkdir(folder,{recursive:true});
+    await writeFile(join(folder,'posts.json'),JSON.stringify(posts));
+  }
   await writeFile(join(destination,'data','archive.json'),JSON.stringify(model));
   const routes: Route[] = []; const targets = new Set<string>();
   async function page(url: string, params: Metadata, body = ''): Promise<void> {

@@ -3,7 +3,7 @@
   {{ if not $preview }}<span id="x-post-heading-{{ $c.id }}" class="x-post-anchor" aria-hidden="true"></span>{{ end }}
   <header>{{ if $c.authorUrl }}<a href="{{ $c.authorUrl }}"><strong>{{ $c.author }}</strong></a>{{ else }}<strong>{{ $c.author }}</strong>{{ end }} {{ with $c.handle }}<span class="x-muted">@{{ . }}</span>{{ end }}
     <div {{ if not $preview }}id="x-post-time-{{ $c.id }}"{{ end }} class="x-post-heading">{{ if $c.instant }}<time datetime="{{ $c.instant }}">{{ $c.timeLabel }}</time>{{ else }}{{ $c.timeLabel }}{{ end }}</div>
-    <a class="x-outbound" href="{{ $c.source }}" target="_blank" rel="noopener noreferrer">原帖 ↗</a>
+    <a class="x-outbound" href="{{ $c.source }}" target="_blank" rel="noopener noreferrer">原帖 ↗</a>{{ with $c.readerUrl }}<a data-pagefind-ignore href="{{ . }}">按日阅读</a>{{ end }}
   </header>
   <div class="x-entry-content">
     {{ with $c.branch }}<p class="x-gap">分支 {{ . }} · <a href="#x-post-{{ $c.parent }}">返回分叉处</a></p>{{ end }}
@@ -26,8 +26,8 @@
       {{ end }}
       {{ if or (ne $c.status "UNVERIFIED") (ne $c.media "NOT_ARCHIVED") (ne $c.context "PARTIAL") }}
       <p class="x-status">{{ if ne $c.status "UNVERIFIED" }}{{ if eq $c.status "CHECKED" }}正文已核对{{ else }}正文核对状态：{{ $c.status }}{{ end }}{{ end }}{{ if ne $c.media "NOT_ARCHIVED" }} 媒体状态：{{ $c.media }}{{ end }}{{ if ne $c.context "PARTIAL" }} 上下文状态：{{ $c.context }}{{ end }}</p>{{ end }}
-      {{ with $c.contextLinks }}<div class="x-related">{{ range . }}<a href="{{ .url }}">{{ .label }}</a>{{ end }}</div>{{ end }}
-      <details><summary>来源与保存记录</summary><p>Post ID: {{ $c.id }}<br>保存时间：{{ $c.saved }}<br>正文状态：{{ $c.status }}<br>媒体状态：{{ $c.media }}<br>上下文状态：{{ $c.context }}<br>已知缺失：{{ $c.gaps }}</p>{{ range $c.related }}<p>{{ .label }} · {{ .url }}</p>{{ end }}</details>
+      {{ with where $c.contextLinks "readerOnly" "ne" true }}<div class="x-related">{{ range . }}<a href="{{ .url }}">{{ .label }}</a>{{ end }}</div>{{ end }}
+      <details><summary>来源与保存记录</summary><p>Post ID: {{ $c.id }}<br>保存时间：{{ $c.saved }}<br>正文状态：{{ $c.status }}<br>媒体状态：{{ $c.media }}<br>上下文状态：{{ $c.context }}<br>已知缺失：{{ $c.gaps }}</p>{{ range $c.related }}<p>{{ .label }} · {{ .url }}</p>{{ end }}{{ range $c.unlinkedLabels }}<p>{{ . }}</p>{{ end }}</details>
     </footer>
   </div>
 </article>

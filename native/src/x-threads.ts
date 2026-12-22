@@ -63,13 +63,13 @@ export function groupThreads(cards: XCard[]) {
     });
   }
 
-  // The newest member sets list position. The preview stays in scope; explicit expansion shows the full saved thread.
+  // The newest member sets list position. Keep the in-scope lead for dated activity.
   function collapse(items: XCard[]): XCard[] {
     const groups = new Map<string, XCard>();
     for (const card of items) {
       const link = links.get(card.id);
       if (!link) {
-        groups.set(card.id, card);
+        groups.set(card.id, ambiguous.has(card.id) ? {...card, ambiguousReply:true} : card);
         continue;
       }
       const previous = groups.get(link.root);

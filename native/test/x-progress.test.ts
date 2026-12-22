@@ -1,6 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allRead, setRead } from '../../src/js/x-progress.mjs';
+import { allRead, hasUnreadAddition, setRead } from '../../src/js/x-progress.mjs';
+
+test('a pending follow-up is separate from the day and requires a read root', () => {
+  const read = new Set<string>();
+  const thread = ['2130765953248219347', '2130921535150195097'];
+  assert.equal(hasUnreadAddition(read, thread), false);
+  setRead(read, thread.slice(0, 1), true);
+  assert.equal(allRead(read, thread.slice(0, 1)), true);
+  assert.equal(hasUnreadAddition(read, thread), true);
+  setRead(read, thread.slice(1), true);
+  assert.equal(hasUnreadAddition(read, thread), false);
+  setRead(read, thread.slice(0, 1), false);
+  assert.equal(hasUnreadAddition(read, thread), false);
+  assert.equal(allRead(read, thread.slice(1)), true);
+});
 
 test('new replies and backfilled parents reopen a read thread without clearing earlier progress', () => {
   const read = new Set(['124']);

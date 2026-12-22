@@ -3,49 +3,87 @@
 <div id="shell" data-date="{{ $day.date }}">
   <div class="layout">
     <aside>
+      <div class="browse">
+        <details>
+          <summary>选择日期</summary>
+          <div class="dates">{{ range $d.days }}<a href="{{ .url }}" {{ if eq .date $day.date }}aria-current="date"{{ end }}>{{ .date }}</a>{{ end }}</div>
+        </details>
+        <form id="author-search" action="/search/" hidden>
+          <input type="hidden" name="author">
+          <input type="search" name="q" aria-label="搜索作者原文" placeholder="搜索作者原文" autocomplete="off" required>
+        </form>
+      </div>
+      <div id="author-results" hidden>
+        <small role="status"></small>
+        <div></div>
+        <a>在站内搜索 →</a>
+      </div>
+      {{ range $author := $d.authors }}
+        {{ $calendar := index $d.calendars $author.id }}
+        {{ range $i, $entry := $calendar }}{{ if eq $entry.date $day.date }}
+          <div class="nearby" data-calendar="{{ $author.id }}" hidden>
+            {{ range first 5 (after (math.Max 0 (sub $i 2) | int) $calendar) }}
+              <a href="/x/days/{{ .date }}/" {{ if eq .date $day.date }}aria-current="date"{{ end }}>
+                <time>{{ .date }}</time><span>{{ .preview }}</span>
+              </a>
+            {{ end }}
+          </div>
+        {{ end }}{{ end }}
+      {{ end }}
       <div id="modes" hidden>
         <button data-mode="day">每日阅读 <small>共 {{ len $day.cards }}</small></button>
         <button data-mode="unread">当日未读 <small></small></button>
         <button data-mode="saved">我的收藏 <small></small></button>
       </div>
       <a id="resume" hidden>继续阅读 ↗</a>
-      <details>
-        <summary>选择日期</summary>
-        <div class="dates">{{ range $d.days }}<a href="{{ .url }}" {{ if eq .date $day.date }}aria-current="date"{{ end }}>{{ .date }}</a>{{ end }}</div>
-      </details>
       <div class="desktop"><a href="/x/long/">全部长文</a> · <a href="/x/archive/">历史记录</a></div>
       <div id="authors" hidden></div>
       <div class="desktop note">{{ partial "x-status.html" . }}进度和收藏仅存于当前浏览器。</div>
     </aside>
     <div class="day-feed">
-      <div class="top">
-        <h1>{{ $day.date }}</h1><small>多伦多时间</small>
-        <span class="push"></span>
-        {{ with $day.previous }}<a aria-label="较早一天" href="{{ . }}">‹</a>{{ end }}
-        {{ with $day.next }}<a aria-label="较新一天" href="{{ . }}">›</a>{{ end }}
-      </div>
-      <select hidden aria-label="当日作者" id="x-source-filter">
+      <select hidden aria-label="选择作者" id="x-source-filter" autocomplete="off">
         <option value="">全部作者</option>
         {{ range $author := $d.authors }}{{ with where $day.cards "authorId" $author.id }}
-          <option value="{{ $author.id }}">{{ $author.name }} ({{ len . }})</option>
+          <option value="{{ $author.id }}" data-dates="{{ range index $d.calendars $author.id }}{{ .date }} {{ end }}" data-name="{{ $author.name }}">{{ $author.name }} ({{ len . }})</option>
+        {{ end }}{{ end }}
+        {{ range $author := $d.authors }}{{ if not (where $day.cards "authorId" $author.id) }}
+          {{ with index $d.calendars $author.id }}{{ $latest := index . 0 }}
+            <option value="{{ $author.id }}" data-latest="{{ $latest.date }}">{{ $author.name }} · 最近 {{ $latest.date }}</option>
+          {{ end }}
         {{ end }}{{ end }}
       </select>
-      <nav hidden aria-label="阅读类型">
-        {{ range slice "阅读" "全部" "长文" "连读" "回复" }}
-          <button>{{ . }}<small></small></button>
-        {{ end }}
-      </nav>
+      <div id="profile" hidden>
+        <span class="avatar" aria-hidden="true"></span>
+        <div><a></a><small></small></div>
+        <button class="push">全部作者</button>
+      </div>
+      <div class="toolbar">
+        <div class="top">
+          <h1>{{ $day.date }}</h1><small>多伦多时间</small>
+          <div role="group" aria-label="阅读模式" hidden>
+            <button data-context-mode="solo" aria-pressed="false">只看作者</button>
+            <button data-context-mode="context" aria-pressed="true">带上下文</button>
+          </div>
+          {{ with $day.previous }}<a data-step="1" aria-label="较早一天" href="{{ . }}">‹</a>{{ end }}
+          {{ with $day.next }}<a data-step="-1" aria-label="较新一天" href="{{ . }}">›</a>{{ end }}
+        </div>
+        <nav hidden aria-label="阅读类型">
+          {{ range slice "阅读" "全部" "长文" "连读" "回复" }}
+            <button>{{ . }}<small></small></button>
+          {{ end }}
+        </nav>
+      </div>
       <section id="timeline">
+        <h2 id="reply-heading" hidden>单独回复</h2>
         {{ range $day.cards }}{{ partial "x-day-card.html" . }}{{ end }}
       </section>
       <section hidden id="bookmarks" aria-label="跨日期收藏"></section>
       <div class="end">
         <span role="status" id="count"></span>
-        <button hidden id="finish">本组标为已读</button>
-        <button hidden id="replies">查看回复</button>
-        {{ with $day.previous }}<a href="{{ . }}">阅读前一天 →</a>{{ end }}
+        <button hidden id="finish">本组当日帖子标为已读</button>
+        {{ with $day.previous }}<a data-step="1" href="{{ . }}">阅读前一天 →</a>{{ end }}
         <div class="mobile"><a href="/x/long/">全部长文</a> · <a href="/x/archive/">历史记录</a></div>
-        <small>阅读视图收起独立回复，长文与连读可重叠。进度和收藏仅存于当前浏览器。</small>
+        <small>阅读视图将单独回复排在最后。时间为多伦多当地时间。进度和收藏仅存于当前浏览器。</small>
         <div class="mobile">{{ partial "x-status.html" . }}</div>
       </div>
     </div>

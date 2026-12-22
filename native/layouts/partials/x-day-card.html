@@ -1,50 +1,73 @@
-{{ $reply := false }}
-{{ if not .thread }}{{ range .related }}
-  {{ if findRE "^REPL(Y_TO|IES_TO): x:post:[0-9]+$" .label }}{{ $reply = true }}{{ end }}
-{{ end }}{{ end }}
+{{- $reply := and (not .thread) (gt (len (where .contextLinks "kind" "reply")) 0) -}}
+{{- $parts := slice . -}}
+{{- $shown := slice -}}
+{{- if .thread -}}
+  {{- $thread := index (where hugo.Data.xdiscovery.threads "url" (printf "/x/threads/%s/" .thread.root)) 0 -}}
+  {{- $parts = $thread.cards -}}
+{{- end -}}
 <article class="x-entry" id="x-card-{{ if .thread }}{{ .thread.root }}{{ else }}{{ .id }}{{ end }}"
   data-post="{{ .id }}" data-author="{{ .authorId }}" data-long="{{ .long }}" data-reply="{{ $reply }}">
   <div class="by">
     <span class="avatar" aria-hidden="true">{{ substr (or .handle .author) 0 1 | upper }}</span>
     <b>{{ if .authorUrl }}<a href="{{ .authorUrl }}">{{ .author }}</a>{{ else }}{{ .author }}{{ end }}</b>
     {{ with .handle }}<small class="handle">@{{ . }}</small>{{ end }}
-    <small><time datetime="{{ .instant }}">{{ substr .timeLabel -5 }}</time></small>
-    <span class="push"></span>
-    <button hidden data-read aria-label="标为已读">○</button>
-    <button hidden data-save aria-label="收藏"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3H18V21L12 17L6 21Z"/></svg></button>
-    <a href="{{ .source }}" target="_blank" rel="noopener noreferrer" aria-label="打开 X 原帖">↗</a>
+    <button hidden data-focus-author>按作者读</button>
   </div>
-  <div class="copy">
-    <div class="text x-original-text">{{ .body }}</div>
-    {{ range .contextLinks }}<a class="ref" href="{{ .url }}">{{ .label }} ↗</a>{{ end }}
-    {{ partial "x-day-status.html" . }}
+  <div class="copy{{ if .thread }} thread{{ end }}">
     {{ with .thread }}
-      {{ $thread := index (where hugo.Data.xdiscovery.threads "url" (printf "/x/threads/%s/" .root)) 0 }}
-      <details class="thread">
-        <summary>连读 {{ .count }} 条 · 最近更新 {{ .updated }}</summary>
-        {{ if $thread.missingParent }}<small>更早的上文未保存。</small>{{ end }}
-        {{ range $thread.cards }}
-          <div id="part-{{ .id }}" data-day="{{ substr .timeLabel 0 10 }}">
-            {{ with .branch }}分支 {{ . }} · {{ end }}
-            {{ with .parent }}<a href="#part-{{ . }}">回复上文</a> · {{ end }}
-            <a href="{{ .url }}">{{ .timeLabel }}</a>
-            <div class="text">{{ .body }}</div>
-            {{ partial "x-day-status.html" . }}
-            {{ range .contextLinks }}<a class="ref" href="{{ .url }}">{{ .label }} ↗</a>{{ end }}
-          </div>
-        {{ end }}
-        <a href="{{ .url }}">打开连续帖 ↗</a>
-      </details>
+      <div class="sequence">
+        <a href="{{ .url }}">{{ if ne $.id .root }}当日有补充 · {{ end }}连读 {{ .count }} 条</a>
+        <small>最近更新 {{ .updated }}</small>
+        <strong hidden data-unread-addition>有未读补充</strong>
+      </div>
     {{ end }}
-    <div class="actions">
-      <button hidden class="more" aria-expanded="false">展开全文 ↓</button>
-      {{ if .long }}<small>长文</small>{{ end }}
-      <details>
-        <summary>来源</summary>
-        <a href="{{ .url }}">保存的原文</a>
-        <p>Post ID: {{ .id }}<br>保存时间：{{ .saved }}<br>正文状态：{{ .status }}<br>媒体状态：{{ .media }}<br>上下文状态：{{ .context }}<br>已知缺失：{{ .gaps }}</p>
-        {{ range .related }}<p>{{ .label }} · {{ .url }}</p>{{ end }}
-      </details>
-    </div>
+    {{ range $i, $part := $parts }}
+      <section id="part-{{ .id }}" data-id="{{ .id }}" data-day="{{ if .instant }}{{ substr .timeLabel 0 10 }}{{ end }}" tabindex="-1">
+        <div id="x-post-{{ .id }}" tabindex="-1">
+          <div class="post-label">
+            <strong>{{ if .parent }}作者补充{{ else if where .contextLinks "kind" "reply" }}回复{{ else if where .contextLinks "kind" "quote" }}引用评论{{ else }}原帖{{ end }}</strong>
+            <time{{ with .instant }} datetime="{{ . }}"{{ end }}>{{ .timeLabel }}</time>
+            {{ with .branch }}<span>分支 {{ . }}</span>{{ end }}
+            {{ with .parent }}<a href="#part-{{ . }}">上文 ↑</a>{{ end }}
+            {{ if gt (len $parts) 1 }}<span class="push">{{ add $i 1 }} / {{ len $parts }}</span>{{ end }}
+          </div>
+          <div class="text x-original-text">{{ .body }}</div>
+          {{ partial "x-day-status.html" . }}
+          {{ if .ambiguousReply }}<small>上文关系不明确</small>{{ end }}
+          {{ range .contextLinks }}
+            {{ if or .duplicate (and (eq .kind "reply") $part.parent (eq .targetId $part.parent)) }}{{ continue }}{{ end }}
+            {{ $target := and .targetId (index hugo.Data.xdiscovery.contexts .targetId) }}
+            {{ if and $target (in $shown .targetId) }}
+              <a class="ref context" href="#context-{{ $.id }}-{{ .targetId }}">查看本串已显示的引用 ↑</a>
+            {{ else if and $target (not (where $parts "id" .targetId)) (or (eq .kind "quote") (and (not $part.ambiguousReply) (ne $target.authorId $part.authorId))) }}
+              {{ $shown = $shown | append .targetId }}
+              <blockquote class="context" id="context-{{ $.id }}-{{ .targetId }}" tabindex="-1">
+                <strong>{{ if eq .kind "quote" }}被引用的原帖{{ else }}回复的上文{{ end }}</strong>
+                <small>{{ $target.author }} · {{ $target.timeLabel }}</small>
+                <div class="text">{{ $target.body }}</div>
+                {{ partial "x-day-status.html" $target }}
+                <a href="{{ .url }}">保存的原文</a> · <a href="{{ $target.source }}" target="_blank" rel="noopener noreferrer">原帖 ↗</a>
+              </blockquote>
+            {{ else if and .missing (or (eq .kind "quote") (not $part.ambiguousReply)) }}
+              <a class="ref context" href="{{ .url }}">{{ if eq .kind "reply" }}上文{{ else }}被引原帖{{ end }}未收录 · 查看来源 ↗</a>
+            {{ else }}
+              <a class="ref context" href="{{ .url }}">{{ .label }} ↗</a>
+            {{ end }}
+          {{ end }}
+          <div class="actions">
+            <button hidden data-read>标为已读</button>
+            <button hidden data-save aria-label="收藏"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3H18V21L12 17L6 21Z"/></svg></button>
+            <a class="push" href="{{ .source }}" target="_blank" rel="noopener noreferrer">原帖 ↗</a>
+            <details class="source">
+              <summary>来源与保存时间</summary>
+              <a href="{{ .url }}">保存的原文</a>
+              <p>{{ .author }} · Post ID: {{ .id }}<br>原发时间：{{ .published }}<br>保存时间：{{ .saved }}<br>正文状态：{{ .status }}{{ if eq .status "UNVERIFIED" }}（完整性未知）{{ end }}<br>媒体状态：{{ .media }}{{ if eq .media "NOT_ARCHIVED" }}（媒体未存档）{{ end }}<br>上下文状态：{{ .context }}<br>已知缺失：{{ .gaps }}</p>
+              {{ range .related }}<p>{{ .label }} · <a href="{{ .url }}">{{ .url }}</a></p>{{ end }}
+              {{- range .unlinkedLabels }}<p>{{ . }}</p>{{ end }}
+            </details>
+          </div>
+        </div>
+      </section>
+    {{ end }}
   </div>
 </article>

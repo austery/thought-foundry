@@ -1,11 +1,23 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, readFile, writeFile} from 'node:fs/promises';
+import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createIndex, close} from 'pagefind';
 import {matchingXPosts, type SearchAnchor} from '../../src/js/search-x-posts.mjs';
+import {matchPosts} from '../../src/js/x-author-search.mjs';
+
+test('author lookup matches literal Chinese substrings and keeps each cross-day post addressable',()=>{
+  const posts=[
+    {id:'2130921535150195097',timeLabel:'2026-12-10 02:04',body:'https://t.co/Example'},
+    {id:'2130765953248219347',timeLabel:'2026-12-09 15:46',body:'推演最新点阵图\n<script> & {{ text }}'},
+  ];
+  assert.deepEqual(matchPosts(posts,' 点阵图 '),[posts[1]]);
+  assert.deepEqual(matchPosts(posts,'EXAMPLE'),[posts[0]]);
+  assert.deepEqual(matchPosts(posts,'<script> & {{'),[posts[1]]);
+  assert.deepEqual(matchPosts(posts,'  '),[]);
+});
 
 interface SearchData {url: string; anchors: SearchAnchor[]; locations: number[];}
 interface SearchBundle {
@@ -13,8 +25,9 @@ interface SearchBundle {
   search(query: string): Promise<{results: {data(): Promise<SearchData>}[]}>;
 }
 
-test('real Pagefind queries resolve non-heading X matches to the correct saved posts', async () => {
+test('real Pagefind queries resolve non-heading X matches to the correct saved posts', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'tf-x-search-'));
+  t.after(() => rm(directory, {recursive:true, force:true}));
   const {index} = await createIndex();
   assert.ok(index);
   const entry = (id: string, text: string) => `<article id="x-post-${id}"><span id="x-post-heading-${id}"></span><div id="x-post-time-${id}">2026-09-18 ${id}:00</div><div>${text}</div></article>`;
