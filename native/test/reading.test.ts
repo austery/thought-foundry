@@ -59,8 +59,6 @@ test('articles whose pairs cannot be trusted keep the plain disclosures and expa
   `${good}<p>第二段。</p><details data-original="en"><summary>英文原文</summary>Two.<p>第三段。</p>`,
   `<p>一段中文。</p><details data-original="en"><summary>英文原文</summary>One.<h3>下一节</h3></details>`,
   `${good}<p>第二段。</p>${original('Unknown.','und')}`,
-  // A damaged summary tag takes the closing tag with it.
-  `${good}<p>第二段。</p><details><summary>Original English</summary_tag_ Two.\n</details><p>第三段。</p>${original('Three.')}`,
   // Most of the article has no original.
   `<p>${'没有原文的内容。'.repeat(9)}</p><hr>${good}`,
   // Most passages have the languages the wrong way round.
@@ -102,6 +100,9 @@ test('a quotation that holds a heading or an original is never hidden as one tra
  assert.equal(nested.html('[data-translation] details').length,0);
 });
 test('a stray or damaged closing tag does not close an original',()=>{
+ // Seen in a published note: the damaged summary tag takes the closing tag with it.
+ const summary=marks(`<p>${'前面有很多正常的中文内容。'.repeat(9)}</p>${original('Plenty of normal text comes first. '.repeat(20))}<p>第二段。</p><details><summary>Original English</summary_tag_ Two.\n</details><p>第三段。</p>${original('Three.')}`);
+ assert.deepEqual([summary.modes,summary.expandAll],[0,1]);
  const damaged=marks(`<p>一段中文。</p><details data-original="en"><summary>英文原文</summary>One.</details <p>第二段。</p>${original('Two.')}`);
  assert.deepEqual([damaged.modes,damaged.expandAll],[0,1]);
  const result=marks(`<p>一段中文。</p>${original('One.')}</details><p>第二段。</p><details data-original="en"><summary>英文原文</summary>Two with several more words.<p>第三段。</p>`);
