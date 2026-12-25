@@ -59,8 +59,8 @@ test('articles whose pairs cannot be trusted keep the plain disclosures and expa
   `${good}<p>第二段。</p><details data-original="en"><summary>英文原文</summary>Two.<p>第三段。</p>`,
   `<p>一段中文。</p><details data-original="en"><summary>英文原文</summary>One.<h3>下一节</h3></details>`,
   `${good}<p>第二段。</p>${original('Unknown.','und')}`,
-  // An unclosed summary keeps its details open past the closing tag.
-  `${good}<p>第二段。</p><details><summary>Original English<p>Two.</p></details><p>第三段。</p>${original('Three.')}`,
+  // A damaged summary tag takes the closing tag with it.
+  `${good}<p>第二段。</p><details><summary>Original English</summary_tag_ Two.\n</details><p>第三段。</p>${original('Three.')}`,
   // Most of the article has no original.
   `<p>${'没有原文的内容。'.repeat(9)}</p><hr>${good}`,
   // Most passages have the languages the wrong way round.

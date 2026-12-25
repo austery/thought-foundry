@@ -24,7 +24,7 @@ function outline(headings: Heading[]): string {
 /** An unclosed original swallows later passages, so its pairs cannot be trusted. */
 function hasBrokenOriginals($: Document, body: string): boolean {
   // Follow the tags in order: a stray closing tag must not balance a missing one.
-  // The parsed page can still nest them, for example after an unclosed summary.
+  // The parsed page can still nest them, for example after a damaged summary tag.
   let open = false;
   for (const [tag] of body.matchAll(/<details\b|<\/details\s*>/gi)) {
     if (open !== tag.startsWith('</')) return true;
