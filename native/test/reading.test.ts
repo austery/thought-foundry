@@ -70,13 +70,17 @@ test('articles whose pairs cannot be trusted keep the plain disclosures and expa
   assert.deepEqual([result.modes,result.expandAll,result.zh.length],[0,1,0],body);
   assert.equal(result.html('[data-reading]').length,0,body);
  }
+ // Published notes also carry an English label over other languages.
+ for (const foreign of ['Og bak meg nå skulle dere egentlig sett et bilde av hele Norges sparegris. Det var et bilde av en sparegris.','Мы говорим о том, как это работает.']) {
+  assert.equal(marks(`<p>我身后本来应该有一张图片。</p>${original(foreign)}`).modes,0,foreign);
+ }
  const chinese=marks('<p>只有中文。</p>');
  assert.deepEqual([chinese.modes,chinese.expandAll],[0,0]);
 });
 test('only a real translation pairs with an original; labels, images and earlier Chinese do not',()=>{
  const good=`<p>这是一段已经翻译好的中文内容，写得足够长，这样整篇文章仍然提供切换。</p>${original('This passage was translated and it is long enough.')}`;
- for (const alone of ['<p>[Speaker 2]:</p>','<p>主持人：</p>','<p>Other English that nobody translated.</p>','<p><img src="/a.png"></p>','<blockquote><blockquote></blockquote></blockquote>']) {
-  const result=marks(good+alone+original('Never translated.'));
+ for (const alone of ['<p>[Speaker 2]:</p>','<p>主持人：</p>','<p>Other English that nobody translated.</p>','<p>Jeyan: Kathleen.</p>','<p><img src="/a.png"></p>','<blockquote><blockquote></blockquote></blockquote>']) {
+  const result=marks(good+alone+original('Jeyan: Never translated.'));
   assert.deepEqual([result.modes,...result.originals],[1,'paired','unpaired'],alone);
   assert.equal(result.zh.length,1,alone);
  }

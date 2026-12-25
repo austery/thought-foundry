@@ -162,7 +162,8 @@ disclosures.
 An article with Chinese and English offers four modes: English folded (the
 default, as before), Chinese only, both, English only. The buttons are above
 the article; the chapter column, or the chapter bar on a phone, holds the same
-choice while reading. The browser remembers it (`reading-mode`).
+choice while reading. Without a chapter column, the buttons themselves stay at the
+top of the window. The browser remembers it (`reading-mode`).
 
 - `finishReadingPage` marks the languages with attributes and hides nothing, so
   search and readers without JavaScript see the page as before.
@@ -176,11 +177,14 @@ choice while reading. The browser remembers it (`reading-mode`).
   or different English text) stays visible in every mode; "Chinese only" shows it folded.
 - An article keeps the former folds and the expand-all button when its pairs
   are not reliable: an unclosed or nested original, a heading inside an
-  original, an unstated language, or originals for less than 80% of its Chinese
-  text (counted in Han characters outside headings).
+  original, an unstated language, or English originals for less than 80% of its
+  Chinese text (counted in Han characters outside headings). An original is not
+  English when most of its letters are not Latin, or when it has 12 or more words
+  and at most 10% of them are common English words: some published labels say
+  English over Norwegian, Spanish or Hindi.
 
 Fixed input: content commit `75cecc7f`, site baseline `88b2228`. Of 4,511
-articles with originals, 4,242 offer the modes and 269 keep the former control.
+articles with originals, 4,214 offer the modes and 297 keep the former control.
 All 19,710 pages are equal to the baseline after removal of the new controls,
 the new attributes and the former expand-all control. A short earlier Chinese
 paragraph without an original can still count with the next pair, and "English

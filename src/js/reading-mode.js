@@ -24,7 +24,7 @@
 
   // The passage under the sticky bars, so a switch keeps the reader's place.
   const readingLine = () => {
-    const bars = [document.querySelector('.site-header'), document.querySelector('.toc-toggle')];
+    const bars = [document.querySelector('.site-header'), document.querySelector('.toc-toggle'), group];
     return Math.max(0, ...bars.map(bar => bar?.getBoundingClientRect().bottom || 0).filter(bottom => bottom < innerHeight / 2));
   };
   const visible = (/** @type {Element} */ element) => element.getClientRects().length > 0;
@@ -34,7 +34,7 @@
     const block = /** @type {Element} */ (blocks[index]);
     if (!block.matches('[data-translation], [data-reading="paired"]')) return {own: [block], other: []};
     let first = index, last = index;
-    while (!blocks[last]?.matches('details')) last++;
+    while (last < blocks.length && !blocks[last]?.matches('details')) last++;
     while (blocks[first - 1]?.matches('[data-translation]')) first--;
     const chinese = blocks.slice(first, last), english = blocks.slice(last, last + 1);
     return index === last ? {own: english, other: chinese} : {own: chinese, other: english};
@@ -43,6 +43,9 @@
     const top = side[0]?.getBoundingClientRect().top || 0;
     return {top, height: (side.at(-1)?.getBoundingClientRect().bottom || 0) - top};
   };
+  // Where the reader left an original without a translation when it was closed.
+  /** @type {{original: Element | undefined, share: number} | null} */
+  let left = null;
   const choose = (/** @type {string} */ mode) => {
     const blocks = Array.from(body.children), line = readingLine();
     const reading = body.getBoundingClientRect().top < line
@@ -57,7 +60,9 @@
       const stays = own.every(visible) && !own.some(isClosed);
       const side = stays || !other.length ? own : other, after = extent(side);
       // A closed original is one line between the languages, with nothing read in it.
-      const read = side.some(isClosed) ? 0 : wasLabel ? (side === own ? 0 : 1) : share;
+      const resumed = left?.original === own[0] ? left?.share || 0 : 0;
+      const read = side.some(isClosed) ? 0 : wasLabel ? (side === own ? resumed : 1) : share;
+      if (!wasLabel) left = side === own && side.some(isClosed) ? {original: own[0], share} : null;
       scrollBy({top: after.top + read * after.height - line - gap, behavior: 'instant'});
     }
     try { localStorage.setItem('reading-mode', mode); } catch { /* Keep the choice for this page. */ }
