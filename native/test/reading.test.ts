@@ -2,6 +2,14 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {load} from 'cheerio';
 import {finishReadingPage} from '../src/reading.js';
+const tools = '<!-- reader-modes:start --><b>modes</b><!-- reader-modes:end --><!-- reader-original:start --><i>expand all</i><!-- reader-original:end -->';
+const original = (text: string, language = 'en') => `<details data-original="${language}" open><summary>英文原文</summary>${text}</details>`;
+const marks = (body: string) => {
+ const html=load(finishReadingPage(page(body)+tools));
+ return {html, modes:html('b').length, expandAll:html('i').length,
+  zh:html('[data-translation="zh"]').map((_,el)=>html(el).text()).get(),
+  originals:html('.article-body > details').map((_,el)=>html(el).attr('data-reading')??'plain').get()};
+};
 const page = (body: string) => `<!-- reader-toc:start --><aside>TOC</aside><!-- reader-toc:end --><!-- reader-outline --><div class="article-body"><!-- reader-body:start -->${body}<!-- reader-body:end --></div><footer>Tools</footer>`;
 
 test('outline and enhanced TOC share real body headings, excluding disclosure content',()=>{
@@ -29,4 +37,37 @@ test('no empty navigation; nine sections collapse; body whitespace remains liter
  assert.equal(html('pre').text(),'  A\n B & C');
  const many=load(finishReadingPage(page('<h2>Section</h2>'.repeat(9))));
  assert.equal(many('.article-outline:not([open])').length,1);
+});
+test('each original claims the whole passage before it, up to a heading, rule or disclosure',()=>{
+ const pair=marks(`<h2>标题</h2><p>没有原文的段落。</p><h3>小节</h3><p>第一段中文内容，这里写得比较长一些。</p><blockquote><p>第二段中文内容，也写得比较长一些。</p></blockquote>${original('First and second.')}<p>第三段中文内容，同样写得比较长一些。</p>${original('Third.')}`);
+ assert.deepEqual([pair.modes,pair.expandAll],[1,0]);
+ assert.deepEqual(pair.zh,['第一段中文内容，这里写得比较长一些。','第二段中文内容，也写得比较长一些。','第三段中文内容，同样写得比较长一些。']);
+ assert.deepEqual(pair.originals,['paired','paired']);
+ assert.equal(pair.html('h2[data-translation], h3[data-translation], .article-body [open], .article-body [hidden]').length,0);
+});
+test('English without a translation and Chinese under an English label are told apart',()=>{
+ const mixed=marks(`<p>这是一段已经翻译好的中文内容，长度足够。</p>${original('Translated.')}${original('Never translated.')}<p>Okay.</p>${original('好的。')}`);
+ assert.equal(mixed.modes,1);
+ assert.deepEqual(mixed.originals,['paired','unpaired','plain']);
+ assert.equal(mixed.zh.length,1);
+});
+test('articles whose pairs cannot be trusted keep the plain disclosures and expand-all',()=>{
+ const good=`<p>一段中文。</p>${original('One.')}`;
+ for (const body of [
+  // An unclosed original swallows the next passage, with or without another original in it.
+  `<p>一段中文。</p><details data-original="en"><summary>英文原文</summary>One.<p>第二段。</p>${original('Two.')}`,
+  `${good}<p>第二段。</p><details data-original="en"><summary>英文原文</summary>Two.<p>第三段。</p>`,
+  `<p>一段中文。</p><details data-original="en"><summary>英文原文</summary>One.<h3>下一节</h3></details>`,
+  `${good}<p>第二段。</p>${original('Unknown.','und')}`,
+  // Most of the article has no original.
+  `<p>${'没有原文的内容。'.repeat(9)}</p><hr>${good}`,
+  // Loose text cannot be marked.
+  `没有段落标签的中文。${original('One.')}`,
+ ]) {
+  const result=marks(body);
+  assert.deepEqual([result.modes,result.expandAll,result.zh.length],[0,1,0],body);
+  assert.equal(result.html('[data-reading]').length,0,body);
+ }
+ const chinese=marks('<p>只有中文。</p>');
+ assert.deepEqual([chinese.modes,chinese.expandAll],[0,0]);
 });

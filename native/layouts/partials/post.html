@@ -37,6 +37,11 @@
       </div>{{ end }}
       {{ partial "reading-outline.html" . }}
     </header>
+    {{ "<!-- reader-modes:start -->" | safeHTML }}
+    <div class="reading-mode" role="group" aria-label="阅读方式" hidden data-pagefind-ignore>
+      {{ range $mode := slice (slice "folded" "折叠英文") (slice "zh" "只看中文") (slice "both" "中英对照") (slice "en" "只看英文") }}<button type="button" value="{{ index $mode 0 }}" aria-pressed="false">{{ index $mode 1 }}</button>{{ end }}
+    </div>
+    {{ "<!-- reader-modes:end -->" | safeHTML }}
     <div class="article-body">{{ "<!-- reader-body:start -->" | safeHTML }}{{ $reading.html }}{{ "<!-- reader-body:end -->" | safeHTML }}</div>
     {{ "<!-- reader-original:start -->" | safeHTML }}
     <footer id="reader-tools" class="reader-tools" data-pagefind-ignore>
@@ -68,3 +73,4 @@
 </div>
 <script src="/js/post.js"></script>
 <script src="/js/toggle-details.js"></script>
+{{ "<!-- reader-modes:start -->" | safeHTML }}<script src="/js/reading-mode.js"></script>{{ "<!-- reader-modes:end -->" | safeHTML }}

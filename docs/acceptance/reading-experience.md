@@ -156,3 +156,29 @@ full build on 2026-11-30 measured the exports at 504.6 MB (decimal) in 12,269
 files, about 28% of the output.
 The original-language toggle remains available on articles with original
 disclosures.
+
+## 2026-12-25 reading modes
+
+An article with Chinese and English offers four modes: English folded (the
+default, as before), Chinese only, both, English only. The buttons are above
+the article; the chapter column, or the chapter bar on a phone, holds the same
+choice while reading. The browser remembers it (`reading-mode`).
+
+- `finishReadingPage` marks the languages with attributes and hides nothing, so
+  search and readers without JavaScript see the page as before. An original
+  belongs to all blocks between it and the previous heading, rule or
+  disclosure.
+- An English original with no Chinese before it stays visible in every mode;
+  "Chinese only" shows it folded.
+- An article keeps the former folds and the expand-all button when its pairs
+  are not reliable: an unclosed or nested original, a heading inside an
+  original, an unstated language, or originals for less than 80% of its Chinese
+  text (counted in Han characters outside headings).
+
+Fixed input: content commit `75cecc7f`, site baseline `88b2228`. Of 4,511
+articles with originals, 4,255 offer the modes and 256 keep the former control.
+All 19,710 pages are equal to the baseline after removal of the new controls,
+the new attributes and the former expand-all control. Length comparison
+suggests that in about 0.1% of the 369,235 originals an earlier Chinese
+paragraph without an original is counted with the next pair, so "English only"
+hides it.

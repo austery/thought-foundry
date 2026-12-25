@@ -20,6 +20,7 @@ test('reader header, outline, original controls and search exclusions render tog
   await writeFile(join(site,'src/content/notes/Short.md'), doc('## Only heading\n\nShort'));
   await writeFile(join(site,'src/content/notes/Long.md'), doc(Array.from({length:9}, (_,i)=>`## Section ${i}\n\nBody`).join('\n\n')));
   await writeFile(join(site,'src/content/notes/Excluded.md'), doc(body, 'exclude: true\n'));
+  await writeFile(join(site,'src/content/notes/Bilingual.md'), doc('### 第一节\n\n**[Speaker 1]**: 中文段落。\n\n<details><summary>Original English</summary>\n\n**[Speaker 1]**: English passage.\n\n</details>\n\n### 第二节\n\n另一段中文。\n\n<details><summary>Original English</summary>\n\nAnother passage.\n\n</details>'));
   const transcriptBody = [
     '[Speaker 0]: 中文句子一。',
     '[Speaker 0]: 中文句子二。',
@@ -49,6 +50,14 @@ test('reader header, outline, original controls and search exclusions render tog
   assert.equal(reader('[data-pagefind-meta="speaker"]').text(),'Source');
   assert.equal(reader('#copy-md-button, a[download], #reader-status, #copy-fallback').length,0);
   await assert.rejects(access(join(output,'reader')),{code:'ENOENT'});
+  const bilingual=await page('Bilingual');
+  assert.deepEqual(bilingual('.reading-mode[hidden][data-pagefind-ignore] button').map((_,el)=>bilingual(el).attr('value')).get(),['folded','zh','both','en']);
+  assert.deepEqual(bilingual('#toc-container #reading-mode-select option').map((_,el)=>bilingual(el).attr('value')).get(),['folded','zh','both','en']);
+  assert.equal(bilingual('script[src="/js/reading-mode.js"]').length,1);
+  assert.equal(bilingual('[data-pagefind-body] .article-body > [data-translation="zh"]').length,2);
+  assert.equal(bilingual('.article-body > details[data-reading="paired"][lang="en"]').length,2);
+  assert.equal(bilingual('#reader-tools, a[href="#reader-tools"]').length,0);
+  assert.equal(reader('.reading-mode, #reading-mode-select, script[src="/js/reading-mode.js"]').length,0);
   const empty=await page('EmptyOriginal');
   assert.equal(empty('.article-body details, #reader-tools, #toggleAllDetailsBtn, a[href="#reader-tools"]').length,0);
   const variants=await page('Variants');
