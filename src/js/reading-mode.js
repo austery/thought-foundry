@@ -43,27 +43,28 @@
     const top = side[0]?.getBoundingClientRect().top || 0;
     return {top, height: (side.at(-1)?.getBoundingClientRect().bottom || 0) - top};
   };
-  // Where the reader left an original without a translation when it was closed.
-  /** @type {{original: Element | undefined, share: number} | null} */
-  let left = null;
+  // The place of the last switch, for a second switch before the reader moves on:
+  // the first may have closed the passage, or stopped at the end of a short page.
+  /** @type {{reading: number, share: number, gap: number, wasLabel: boolean, y: number} | null} */
+  let place = null;
   const choose = (/** @type {string} */ mode) => {
     const blocks = Array.from(body.children), line = readingLine();
-    const reading = body.getBoundingClientRect().top < line
+    const kept = place && Math.abs(scrollY - place.y) < 2 ? place : null;
+    const reading = kept ? kept.reading : body.getBoundingClientRect().top < line
       ? blocks.findIndex(block => visible(block) && block.getBoundingClientRect().bottom > line + 1) : -1;
     if (reading < 0) apply(mode);
     else {
       // Languages and modes differ in length, so keep the share already read.
       const {own, other} = passageAt(blocks, reading), before = extent(own);
-      const wasLabel = own.some(isClosed), gap = Math.max(0, before.top - line);
-      const share = Math.max(0, Math.min(1, (line - before.top) / Math.max(1, before.height)));
+      const wasLabel = kept ? kept.wasLabel : own.some(isClosed), gap = kept ? kept.gap : Math.max(0, before.top - line);
+      const share = kept ? kept.share : Math.max(0, Math.min(1, (line - before.top) / Math.max(1, before.height)));
       apply(mode);
       const stays = own.every(visible) && !own.some(isClosed);
       const side = stays || !other.length ? own : other, after = extent(side);
       // A closed original is one line between the languages, with nothing read in it.
-      const resumed = left?.original === own[0] ? left?.share || 0 : 0;
-      const read = side.some(isClosed) ? 0 : wasLabel ? (side === own ? resumed : 1) : share;
-      if (!wasLabel) left = side === own && side.some(isClosed) ? {original: own[0], share} : null;
+      const read = side.some(isClosed) ? 0 : wasLabel ? (side === own ? 0 : 1) : share;
       scrollBy({top: after.top + read * after.height - line - gap, behavior: 'instant'});
+      place = {reading, share, gap, wasLabel, y: scrollY};
     }
     try { localStorage.setItem('reading-mode', mode); } catch { /* Keep the choice for this page. */ }
   };

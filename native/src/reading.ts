@@ -35,20 +35,22 @@ function hasBrokenOriginals($: Document, body: string): boolean {
 
 const hanCount = (value: string): number => value.match(/\p{Script=Han}/gu)?.length ?? 0;
 const wordCount = (value: string): number => value.match(/[A-Za-z]+/g)?.length ?? 0;
-/** A speaker label alone ("[Speaker 1]:", "主持人：") says nothing yet. */
-const withoutLabel = (value: string): string => value.replace(/\[speaker[^\]]*\]/gi,'').replace(/^[^:：，。,.?？!！]{1,12}[:：]\s*$/,'');
+/** A speaker label ("[Speaker 1]:", "主持人：") is not part of what is said. */
+const withoutLabel = (value: string): string => value.trim().replace(/\[speaker[^\]]*\]/gi,'')
+  .replace(/^\s*(?:[^:：，。,.?？!！\p{Script=Han}]{1,40}|[^:：，。,.?？!！]{1,12})?[:：]\s*/u,'');
+const hanSaid = (value: string): number => hanCount(withoutLabel(value));
 const letters = (value: string): string => value.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 /** Most letter pairs of a short text also occur in the other one: "Wonderfy" and "Wonderfi". */
 const soundsLike = (text: string, other: string): boolean => {
-  const said = letters(text.replace(/^[^:：]*[:：]/,'')), heard = letters(other.replace(/^[^:：]*[:：]/,''));
+  const said = letters(text), heard = letters(other);
   const pairs = Array.from({length:Math.max(0,said.length - 1)},(_,i)=>said.slice(i,i + 2));
   return pairs.length > 0 && pairs.filter(pair=>heard.includes(pair)).length > pairs.length / 2;
 };
 /** Text without Chinese is a translation only when it repeats the original, or is a name spelled another way. */
 const translates = (passage: string, original: string): boolean => {
-  const said = letters(withoutLabel(passage));
-  return said !== '' && (hanCount(said) > 0 || letters(original).includes(said) ||
-    (wordCount(original) <= 10 && soundsLike(withoutLabel(passage),original)));
+  const said = withoutLabel(passage), source = withoutLabel(original);
+  return letters(said) !== '' && (hanCount(said) > 0 || letters(source).includes(letters(said)) ||
+    (wordCount(source) <= 10 && soundsLike(said,source)));
 };
 const commonEnglish = new Set('a and are as be but can do from have if in is it just like my not of on or so that the there they this to was we what with you your'.split(' '));
 /** Some published labels say English over Norwegian or Russian. A short text cannot show it by its common words. */
@@ -60,6 +62,8 @@ const isEnglish = (value: string): boolean => {
 };
 /** Published translations have about 1.4 Han characters per English word, and 98% have under 2.4. */
 const canTranslate = (han: number, words: number): boolean => han <= words * 3 + 5;
+/** One block can also explain a term in brackets, which the original does not have. */
+const canExplain = (han: number, words: number): boolean => han <= words * 4 + 40;
 
 /**
  * Mark which blocks are the Chinese translation and which originals are English,
@@ -75,7 +79,7 @@ function markLanguages($: Document, body: string): boolean {
   const translations: Block[] = [], paired: Block[] = [], unpaired: Block[] = [];
   let passage: Block[] = [], translated = 0, alone = 0;
   const endPassage = (): void => {
-    for (const block of passage) alone += hanCount(block.text());
+    for (const block of passage) alone += hanSaid(block.text());
     passage = [];
   };
   $.root().contents().each((_,node)=>{
@@ -88,18 +92,19 @@ function markLanguages($: Document, body: string): boolean {
       // Some published labels say English over a Chinese passage.
       const words = wordCount(original);
       if (block.is('[data-original="en"]') && hanCount(original) <= words) {
-        let han = passage.reduce((sum,part)=>sum + hanCount(part.text()),0);
-        while (passage.length > 1 && !canTranslate(han,words)) {
-          const earlier = hanCount(passage.shift()!.text());
+        let han = passage.reduce((sum,part)=>sum + hanSaid(part.text()),0);
+        while (passage.length && !(passage.length > 1 ? canTranslate : canExplain)(han,words)) {
+          const earlier = hanSaid(passage.shift()!.text());
           han -= earlier; alone += earlier;
         }
         if (!passage.some(part=>translates(part.text().trim(),original))) endPassage();
         (passage.length ? paired : unpaired).push(block);
-        const said = passage.reduce((sum,part)=>sum + hanCount(part.text()),0);
+        const said = passage.reduce((sum,part)=>sum + hanSaid(part.text()),0);
         if (isEnglish(original)) translated += said; else alone += said;
         translations.push(...passage); passage = [];
       } else {endPassage(); alone += hanCount(original);}
     } else if (block.is('h1,h2,h3,h4,h5,h6,hr')) endPassage();
+    else if (block.is('pre') && !hanCount(blockText)) return; // Code and diagrams belong to both languages.
     else if (block.find('h1,h2,h3,h4,h5,h6,details,img,video,audio,iframe,svg').length) {
       // Hiding this block would also hide a chapter, an original or a picture.
       endPassage(); alone += hanCount(blockText);

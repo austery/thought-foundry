@@ -16,6 +16,7 @@
 .reading-mode[hidden] { display: none; }
 /* Without a chapter column the buttons themselves stay within reach while reading. */
 .report-container:not(:has(.sidebar-toc)) .reading-mode { position: sticky; top: var(--site-header-offset, 0px); z-index: 20; padding: 4px 0; background: var(--theme-surface-page); }
+.report-container:not(:has(.sidebar-toc)):has(.reading-mode) .article-body :is(h2,h3) { scroll-margin-top: calc(var(--site-header-offset, 0px) + 5rem); }
 .reading-mode button { min-height: 44px; padding: 8px 16px; border: 1px solid var(--theme-border-strong); border-radius: 4px; background: transparent; color: var(--theme-text-secondary); font-size: .875rem; }
 .reading-mode button[aria-pressed="true"] { border-color: var(--theme-accent); background: var(--theme-accent-tint); color: var(--theme-accent-hover); }
 [data-mode="zh"] > [data-reading="paired"],

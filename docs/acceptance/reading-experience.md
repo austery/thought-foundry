@@ -170,8 +170,10 @@ top of the window. The browser remembers it (`reading-mode`).
 - An original belongs to all blocks between it and the previous heading, rule or
   disclosure. Earlier blocks are left out while the passage has more than three
   Han characters per English word (plus five): published pairs have a median of
-  1.4, and 98% are under 2.4.
-- A block that holds a heading, a disclosure or media is never marked, so no mode
+  1.4, and 98% are under 2.4. A single block may have four per word plus forty,
+  because it can explain a term. Speaker labels do not count.
+- A block that holds a heading, a disclosure or media, or a code block without
+  Chinese, is never marked, so no mode
   hides a chapter target or a picture.
 - An English original with no translation before it (none, only a speaker label,
   or different English text) stays visible in every mode; "Chinese only" shows it folded.
@@ -184,7 +186,7 @@ top of the window. The browser remembers it (`reading-mode`).
   English over Norwegian, Spanish or Hindi.
 
 Fixed input: content commit `75cecc7f`, site baseline `88b2228`. Of 4,511
-articles with originals, 4,214 offer the modes and 297 keep the former control.
+articles with originals, 4,208 offer the modes and 303 keep the former control.
 All 19,710 pages are equal to the baseline after removal of the new controls,
 the new attributes and the former expand-all control. A short earlier Chinese
 paragraph without an original can still count with the next pair, and "English

@@ -88,6 +88,15 @@ test('only a real translation pairs with an original; labels, images and earlier
  assert.deepEqual(names.originals,['paired','paired']);
  const misheard=marks(`${good}<p>Amit: Wonderfy。</p>${original('Amit: Wonderfi.')}`);
  assert.deepEqual(misheard.originals,['paired','paired']);
+ const number=marks(`${good}<p>[Speaker 2]: 2。</p>${original('[Speaker 2]: Never translated.')}`);
+ assert.deepEqual(number.originals,['paired','unpaired']);
+ const wrong=marks(`${good}<hr><p>这一段中文远远超过下面这句简短英文的长度，所以它不可能是这句英文的译文。它谈的是上一个问题，而且一直谈到这里，中间没有停下来，也没有提到这句英文。</p>${original('What about China?')}`.replace(good,good.repeat(15)));
+ assert.equal(wrong.originals.at(-1),'unpaired');
+ const diagram=marks(`${good}<p>译文在图的前面。</p><pre>cluster -> node</pre>${original('The text before the diagram.')}`);
+ assert.deepEqual(diagram.originals,['paired','paired']);
+ assert.equal(diagram.html('pre[data-translation]').length,0);
+ // Chinese only in the speaker labels is not a Chinese article.
+ assert.equal(marks(`<p>主持人: Welcome to the show.</p>${original('Host: Welcome to the show.')}`).modes,0);
  const laughter=marks(`${good}<p>[笑声]</p>${original('[laughter]')}`);
  assert.deepEqual(laughter.originals,['paired','paired']);
  const stray=marks(`${good}<p>八个汉字没有原文。</p><p>你好</p>${original('Hello.')}`);

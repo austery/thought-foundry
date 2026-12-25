@@ -22,7 +22,8 @@
   .toc-heading, .toc-tools { display: none; }
   .toc-toggle { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; border: 0; background: transparent; color: var(--theme-text-primary); padding: 8px 0; text-align: left; font-size: .8125rem; }
   /* Keep the mode within reach beside the chapter button while reading. */
-  .toc-mode { position: absolute; top: 4px; right: 0; margin: 0; }
+  .toc-mode { position: absolute; top: 0; right: 0; margin: 0; }
+  .toc-mode select { min-height: 44px; }
   .toc-mode span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sidebar-toc:has(.toc-mode:not([hidden])) .toc-toggle { padding-right: 112px; }
   .toc-current-title { min-width: 0; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
