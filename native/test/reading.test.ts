@@ -75,13 +75,15 @@ test('articles whose pairs cannot be trusted keep the plain disclosures and expa
 });
 test('only a real translation pairs with an original; labels, images and earlier Chinese do not',()=>{
  const good=`<p>这是一段已经翻译好的中文内容，写得足够长，这样整篇文章仍然提供切换。</p>${original('This passage was translated and it is long enough.')}`;
- for (const alone of ['<p>[Speaker 2]:</p>','<p>主持人：</p>','<p><img src="/a.png"></p>','<blockquote><blockquote></blockquote></blockquote>']) {
+ for (const alone of ['<p>[Speaker 2]:</p>','<p>主持人：</p>','<p>Other English that nobody translated.</p>','<p><img src="/a.png"></p>','<blockquote><blockquote></blockquote></blockquote>']) {
   const result=marks(good+alone+original('Never translated.'));
   assert.deepEqual([result.modes,...result.originals],[1,'paired','unpaired'],alone);
   assert.equal(result.zh.length,1,alone);
  }
  const names=marks(`${good}<p>Meet Emma.</p>${original('Meet Emma.')}`);
  assert.deepEqual(names.originals,['paired','paired']);
+ const misheard=marks(`${good}<p>Amit: Wonderfy。</p>${original('Amit: Wonderfi.')}`);
+ assert.deepEqual(misheard.originals,['paired','paired']);
  const laughter=marks(`${good}<p>[笑声]</p>${original('[laughter]')}`);
  assert.deepEqual(laughter.originals,['paired','paired']);
  const stray=marks(`${good}<p>八个汉字没有原文。</p><p>你好</p>${original('Hello.')}`);

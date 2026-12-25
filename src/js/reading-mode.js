@@ -28,27 +28,37 @@
     return Math.max(0, ...bars.map(bar => bar?.getBoundingClientRect().bottom || 0).filter(bottom => bottom < innerHeight / 2));
   };
   const visible = (/** @type {Element} */ element) => element.getClientRects().length > 0;
+  const isClosed = (/** @type {Element} */ element) => element instanceof HTMLDetailsElement && !element.open;
+  // The two languages of the passage that holds a block, or the block alone.
+  const passageAt = (/** @type {Element[]} */ blocks, /** @type {number} */ index) => {
+    const block = /** @type {Element} */ (blocks[index]);
+    if (!block.matches('[data-translation], [data-reading="paired"]')) return {own: [block], other: []};
+    let first = index, last = index;
+    while (!blocks[last]?.matches('details')) last++;
+    while (blocks[first - 1]?.matches('[data-translation]')) first--;
+    const chinese = blocks.slice(first, last), english = blocks.slice(last, last + 1);
+    return index === last ? {own: english, other: chinese} : {own: chinese, other: english};
+  };
+  const extent = (/** @type {Element[]} */ side) => {
+    const top = side[0]?.getBoundingClientRect().top || 0;
+    return {top, height: (side.at(-1)?.getBoundingClientRect().bottom || 0) - top};
+  };
   const choose = (/** @type {string} */ mode) => {
     const blocks = Array.from(body.children), line = readingLine();
     const reading = body.getBoundingClientRect().top < line
       ? blocks.findIndex(block => visible(block) && block.getBoundingClientRect().bottom > line + 1) : -1;
-    const before = blocks[reading]?.getBoundingClientRect().top || 0;
-    apply(mode);
-    if (reading >= 0) {
-      // The passage may now be hidden or only a closed label. Go to its other
-      // language: from an original to the first block of its translation, from a
-      // translation to the original after it.
-      const current = /** @type {HTMLElement} */ (blocks[reading]);
-      const closed = current instanceof HTMLDetailsElement && !current.open;
-      /** @type {Element | undefined} */
-      let place = current;
-      if (current.dataset.reading === 'paired' && closed) {
-        let first = reading;
-        while (blocks[first - 1]?.matches('[data-translation]')) first--;
-        place = blocks[first];
-      } else if (!visible(current)) place = blocks.slice(reading).find(visible);
-      const top = place === current && !closed ? before : Math.max(before, line);
-      if (place) scrollBy({top: place.getBoundingClientRect().top - top, behavior: 'instant'});
+    if (reading < 0) apply(mode);
+    else {
+      // Languages and modes differ in length, so keep the share already read.
+      const {own, other} = passageAt(blocks, reading), before = extent(own);
+      const wasLabel = own.some(isClosed), gap = Math.max(0, before.top - line);
+      const share = Math.max(0, Math.min(1, (line - before.top) / Math.max(1, before.height)));
+      apply(mode);
+      const stays = own.every(visible) && !own.some(isClosed);
+      const side = stays || !other.length ? own : other, after = extent(side);
+      // A closed original is one line between the languages, with nothing read in it.
+      const read = side.some(isClosed) ? 0 : wasLabel ? (side === own ? 0 : 1) : share;
+      scrollBy({top: after.top + read * after.height - line - gap, behavior: 'instant'});
     }
     try { localStorage.setItem('reading-mode', mode); } catch { /* Keep the choice for this page. */ }
   };

@@ -36,7 +36,14 @@ function hasBrokenOriginals($: Document, body: string): boolean {
 const hanCount = (value: string): number => value.match(/\p{Script=Han}/gu)?.length ?? 0;
 const wordCount = (value: string): number => value.match(/[A-Za-z]+/g)?.length ?? 0;
 /** A speaker label alone ("[Speaker 1]:", "主持人：") says nothing yet. */
-const saysSomething = (value: string): boolean => /[\p{L}\p{N}]/u.test(value.replace(/\[speaker[^\]]*\]/gi,'').replace(/^[^:：，。,.?？!！]{1,12}[:：]\s*$/,''));
+const withoutLabel = (value: string): string => value.replace(/\[speaker[^\]]*\]/gi,'').replace(/^[^:：，。,.?？!！]{1,12}[:：]\s*$/,'');
+const letters = (value: string): string => value.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+/** Text without Chinese is a translation only when it repeats the original or both are as short as a name. */
+const translates = (passage: string, original: string): boolean => {
+  const said = letters(withoutLabel(passage));
+  return said !== '' && (hanCount(said) > 0 || letters(original).includes(said) ||
+    (wordCount(withoutLabel(passage).replace(/^[^:：]*[:：]/,'')) <= 3 && wordCount(original) <= 10));
+};
 /** Published translations have about 1.4 Han characters per English word, and 98% have under 2.4. */
 const canTranslate = (han: number, words: number): boolean => han <= words * 3 + 5;
 
@@ -72,7 +79,7 @@ function markLanguages($: Document, body: string): boolean {
           const earlier = hanCount(passage.shift()!.text());
           han -= earlier; alone += earlier;
         }
-        if (!passage.some(part=>saysSomething(part.text().trim()))) endPassage();
+        if (!passage.some(part=>translates(part.text().trim(),original))) endPassage();
         (passage.length ? paired : unpaired).push(block);
         for (const part of passage) translated += hanCount(part.text());
         translations.push(...passage); passage = [];

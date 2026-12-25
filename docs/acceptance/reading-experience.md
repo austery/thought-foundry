@@ -172,8 +172,8 @@ choice while reading. The browser remembers it (`reading-mode`).
   1.4, and 98% are under 2.4.
 - A block that holds a heading, a disclosure or media is never marked, so no mode
   hides a chapter target or a picture.
-- An English original with no translation before it (none, or only a speaker
-  label) stays visible in every mode; "Chinese only" shows it folded.
+- An English original with no translation before it (none, only a speaker label,
+  or different English text) stays visible in every mode; "Chinese only" shows it folded.
 - An article keeps the former folds and the expand-all button when its pairs
   are not reliable: an unclosed or nested original, a heading inside an
   original, an unstated language, or originals for less than 80% of its Chinese
