@@ -52,12 +52,12 @@ test('reader header, outline, original controls and search exclusions render tog
   await assert.rejects(access(join(output,'reader')),{code:'ENOENT'});
   const bilingual=await page('Bilingual');
   assert.deepEqual(bilingual('.reading-mode[hidden][data-pagefind-ignore] button').map((_,el)=>bilingual(el).attr('value')).get(),['folded','zh','both','en']);
-  assert.deepEqual(bilingual('#toc-container #reading-mode-select option').map((_,el)=>bilingual(el).attr('value')).get(),['folded','zh','both','en']);
+  assert.deepEqual(bilingual('#toc-container .toc-mode select option').map((_,el)=>bilingual(el).attr('value')).get(),['folded','zh','both','en']);
   assert.equal(bilingual('script[src="/js/reading-mode.js"]').length,1);
   assert.equal(bilingual('[data-pagefind-body] .article-body > [data-translation="zh"]').length,2);
   assert.equal(bilingual('.article-body > details[data-reading="paired"][lang="en"]').length,2);
   assert.equal(bilingual('#reader-tools, a[href="#reader-tools"]').length,0);
-  assert.equal(reader('.reading-mode, #reading-mode-select, script[src="/js/reading-mode.js"]').length,0);
+  assert.equal(reader('.reading-mode, .toc-mode, script[src="/js/reading-mode.js"]').length,0);
   const empty=await page('EmptyOriginal');
   assert.equal(empty('.article-body details, #reader-tools, #toggleAllDetailsBtn, a[href="#reader-tools"]').length,0);
   const variants=await page('Variants');

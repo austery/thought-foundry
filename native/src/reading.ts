@@ -23,16 +23,28 @@ function outline(headings: Heading[]): string {
 
 /** An unclosed original swallows later passages, so its pairs cannot be trusted. */
 function hasBrokenOriginals($: Document, body: string): boolean {
-  const opened = body.match(/<details\b/gi)?.length ?? 0, closed = body.match(/<\/details\s*>/gi)?.length ?? 0;
-  return opened !== closed || $('details details, details[data-original] :is(h1,h2,h3,h4,h5,h6)').length > 0;
+  // Follow the tags in order: a stray closing tag must not balance a missing one.
+  // The parsed page can still nest them, for example after an unclosed summary.
+  let open = false;
+  for (const [tag] of body.matchAll(/<details\b|<\/details\s*>/gi)) {
+    if (open !== tag.startsWith('</')) return true;
+    open = !open;
+  }
+  return open || $('details details, details[data-original] :is(h1,h2,h3,h4,h5,h6)').length > 0;
 }
 
 const hanCount = (value: string): number => value.match(/\p{Script=Han}/gu)?.length ?? 0;
+const wordCount = (value: string): number => value.match(/[A-Za-z]+/g)?.length ?? 0;
+/** A speaker label alone ("[Speaker 1]:", "主持人：") says nothing yet. */
+const saysSomething = (value: string): boolean => /[\p{L}\p{N}]/u.test(value.replace(/\[speaker[^\]]*\]/gi,'').replace(/^[^:：，。,.?？!！]{1,12}[:：]\s*$/,''));
+/** Published translations have about 1.4 Han characters per English word, and 98% have under 2.4. */
+const canTranslate = (han: number, words: number): boolean => han <= words * 3 + 5;
 
 /**
  * Mark which blocks are the Chinese translation and which originals are English,
  * so the page can show either language. An original belongs to the blocks between
- * it and the previous heading, rule or disclosure. Only attributes are added:
+ * it and the previous heading, rule or disclosure, except for earlier blocks that
+ * make the passage too long to be its translation. Only attributes are added:
  * the text stays in the document for search and for readers without JavaScript.
  * Returns whether the article offers the reading modes.
  */
@@ -53,13 +65,23 @@ function markLanguages($: Document, body: string): boolean {
     } else if (block.is('details')) {
       const original = block.contents().not('summary').text();
       // Some published labels say English over a Chinese passage.
-      if (block.is('[data-original="en"]') && hanCount(original) <= (original.match(/[A-Za-z]+/g)?.length ?? 0)) {
+      const words = wordCount(original);
+      if (block.is('[data-original="en"]') && hanCount(original) <= words) {
+        let han = passage.reduce((sum,part)=>sum + hanCount(part.text()),0);
+        while (passage.length > 1 && !canTranslate(han,words)) {
+          const earlier = hanCount(passage.shift()!.text());
+          han -= earlier; alone += earlier;
+        }
+        if (!passage.some(part=>saysSomething(part.text().trim()))) endPassage();
         (passage.length ? paired : unpaired).push(block);
         for (const part of passage) translated += hanCount(part.text());
         translations.push(...passage); passage = [];
-      } else endPassage();
+      } else {endPassage(); alone += hanCount(original);}
     } else if (block.is('h1,h2,h3,h4,h5,h6,hr')) endPassage();
-    else if (blockText || block.find('img,video,audio,iframe,svg').length) passage.push(block);
+    else if (block.find('h1,h2,h3,h4,h5,h6,details,img,video,audio,iframe,svg').length) {
+      // Hiding this block would also hide a chapter, an original or a picture.
+      endPassage(); alone += hanCount(blockText);
+    } else if (blockText) passage.push(block);
   });
   endPassage();
   // With few pairs, "English only" would still be a mostly Chinese page.
@@ -73,8 +95,8 @@ function markLanguages($: Document, body: string): boolean {
 /** Derive both navigations from the rendered fragment, never from Markdown text. */
 export function finishReadingPage(html: string): string {
   const start = '<!-- reader-body:start -->', end = '<!-- reader-body:end -->';
-  const first = html.indexOf(start), last = html.indexOf(end,first);
-  if (first < 0 || last < 0) return html;
+  const first = html.indexOf(start), last = html.lastIndexOf(end);
+  if (first < 0 || last < first) return html;
   const body = html.slice(first + start.length,last);
   // Parse a fragment separately so unclosed source disclosures cannot absorb
   // the reader tools or series navigation outside the body.
@@ -102,12 +124,12 @@ export function finishReadingPage(html: string): string {
     $(el).attr('data-reading-heading','');
     headings.push({id,title:$(el).text(),level:el.tagName==='h2'?2:3});
   });
-  const bodyHtml = $.html();
-  let result = html.slice(0,first) + bodyHtml + html.slice(last + end.length);
   const navigation = headings.length < 2 ? '' : `<details class="article-outline" data-pagefind-ignore${headings.length<=8?' open':''}><summary>${headings.length} 节</summary><nav aria-label="本文章节">${outline(headings)}</nav></details>`;
-  result = result.replace('<!-- reader-outline -->',navigation);
-  result = result.replace(/<!-- reader-toc:start -->([\s\S]*?)<!-- reader-toc:end -->/, (_,toc: string)=>headings.length<2?'':toc);
-  result = result.replace(/<!-- reader-original:start -->([\s\S]*?)<!-- reader-original:end -->/g, (_,tools: string)=>hasOriginal?tools:'');
-  result = result.replace(/<!-- reader-modes:start -->([\s\S]*?)<!-- reader-modes:end -->/g, (_,tools: string)=>hasModes?tools:'');
-  return result;
+  // Resolve the template's own markers; the same text in an article is content.
+  const finishTemplate = (template: string): string => template
+    .replace('<!-- reader-outline -->',()=>navigation)
+    .replace(/<!-- reader-toc:start -->([\s\S]*?)<!-- reader-toc:end -->/, (_,toc: string)=>headings.length<2?'':toc)
+    .replace(/<!-- reader-original:start -->([\s\S]*?)<!-- reader-original:end -->/g, (_,tools: string)=>hasOriginal?tools:'')
+    .replace(/<!-- reader-modes:start -->([\s\S]*?)<!-- reader-modes:end -->/g, (_,tools: string)=>hasModes?tools:'');
+  return finishTemplate(html.slice(0,first)) + $.html() + finishTemplate(html.slice(last + end.length));
 }

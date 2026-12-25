@@ -39,7 +39,7 @@ test('no empty navigation; nine sections collapse; body whitespace remains liter
  assert.equal(many('.article-outline:not([open])').length,1);
 });
 test('each original claims the whole passage before it, up to a heading, rule or disclosure',()=>{
- const pair=marks(`<h2>标题</h2><p>没有原文的段落。</p><h3>小节</h3><p>第一段中文内容，这里写得比较长一些。</p><blockquote><p>第二段中文内容，也写得比较长一些。</p></blockquote>${original('First and second.')}<p>第三段中文内容，同样写得比较长一些。</p>${original('Third.')}`);
+ const pair=marks(`<h2>标题</h2><p>没有原文的段落。</p><h3>小节</h3><p>第一段中文内容，这里写得比较长一些。</p><blockquote><p>第二段中文内容，也写得比较长一些。</p></blockquote>${original('The first and the second passage both belong to this one longer original.')}<p>第三段中文内容，同样写得比较长一些。</p>${original('The third passage has its own original here.')}`);
  assert.deepEqual([pair.modes,pair.expandAll],[1,0]);
  assert.deepEqual(pair.zh,['第一段中文内容，这里写得比较长一些。','第二段中文内容，也写得比较长一些。','第三段中文内容，同样写得比较长一些。']);
  assert.deepEqual(pair.originals,['paired','paired']);
@@ -59,8 +59,12 @@ test('articles whose pairs cannot be trusted keep the plain disclosures and expa
   `${good}<p>第二段。</p><details data-original="en"><summary>英文原文</summary>Two.<p>第三段。</p>`,
   `<p>一段中文。</p><details data-original="en"><summary>英文原文</summary>One.<h3>下一节</h3></details>`,
   `${good}<p>第二段。</p>${original('Unknown.','und')}`,
+  // An unclosed summary keeps its details open past the closing tag.
+  `${good}<p>第二段。</p><details><summary>Original English<p>Two.</p></details><p>第三段。</p>${original('Three.')}`,
   // Most of the article has no original.
   `<p>${'没有原文的内容。'.repeat(9)}</p><hr>${good}`,
+  // Most passages have the languages the wrong way round.
+  `${good}<p>Two.</p>${original('第二段中文内容写在折叠里。')}`,
   // Loose text cannot be marked.
   `没有段落标签的中文。${original('One.')}`,
  ]) {
@@ -70,4 +74,41 @@ test('articles whose pairs cannot be trusted keep the plain disclosures and expa
  }
  const chinese=marks('<p>只有中文。</p>');
  assert.deepEqual([chinese.modes,chinese.expandAll],[0,0]);
+});
+test('only a real translation pairs with an original; labels, images and earlier Chinese do not',()=>{
+ const good=`<p>这是一段已经翻译好的中文内容，写得足够长，这样整篇文章仍然提供切换。</p>${original('This passage was translated and it is long enough.')}`;
+ for (const alone of ['<p>[Speaker 2]:</p>','<p>主持人：</p>','<p><img src="/a.png"></p>','<blockquote><blockquote></blockquote></blockquote>']) {
+  const result=marks(good+alone+original('Never translated.'));
+  assert.deepEqual([result.modes,...result.originals],[1,'paired','unpaired'],alone);
+  assert.equal(result.zh.length,1,alone);
+ }
+ const names=marks(`${good}<p>Meet Emma.</p>${original('Meet Emma.')}`);
+ assert.deepEqual(names.originals,['paired','paired']);
+ const laughter=marks(`${good}<p>[笑声]</p>${original('[laughter]')}`);
+ assert.deepEqual(laughter.originals,['paired','paired']);
+ const stray=marks(`${good}<p>八个汉字没有原文。</p><p>你好</p>${original('Hello.')}`);
+ assert.equal(stray.zh.at(-1),'你好');
+ assert.equal(stray.zh.length,2);
+ // Counted honestly, most of this article has no original.
+ assert.equal(marks(`<p>八个汉字没有原文。</p><p>你好</p>${original('Hello.')}`).modes,0);
+});
+test('a quotation that holds a heading or an original is never hidden as one translation',()=>{
+ const long=`<p>${'这是一段已经翻译好的中文内容。'.repeat(4)}</p>${original('This passage was translated and it is long enough for the page. '.repeat(3))}`;
+ const heading=marks(`${long}<h2>甲</h2><blockquote><h3>引用标题</h3></blockquote><p>译文。</p>${original('Text.')}`);
+ assert.equal(heading.modes,1);
+ assert.equal(heading.html('[data-translation] :is(h2,h3)').length,0);
+ const nested=marks(`${long}<blockquote><p>引用。</p>${original('Quoted.')}</blockquote><p>译文。</p>${original('Text.')}`);
+ assert.equal(nested.modes,1);
+ assert.equal(nested.html('[data-translation] details').length,0);
+});
+test('a stray or damaged closing tag does not close an original',()=>{
+ const damaged=marks(`<p>一段中文。</p><details data-original="en"><summary>英文原文</summary>One.</details <p>第二段。</p>${original('Two.')}`);
+ assert.deepEqual([damaged.modes,damaged.expandAll],[0,1]);
+ const result=marks(`<p>一段中文。</p>${original('One.')}</details><p>第二段。</p><details data-original="en"><summary>英文原文</summary>Two with several more words.<p>第三段。</p>`);
+ assert.deepEqual([result.modes,result.expandAll],[0,1]);
+});
+test('template markers quoted in an article stay content',()=>{
+ const html=finishReadingPage(page('<p>before <!-- reader-modes:start --> after</p>')+tools);
+ assert.match(html,/before <!-- reader-modes:start --> after<\/p>/);
+ assert.match(html,/<footer>Tools<\/footer>/);
 });

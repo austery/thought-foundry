@@ -6,7 +6,7 @@
   const group = /** @type {HTMLElement | null} */ (document.querySelector('.reading-mode'));
   if (!body || !group) return;
   const buttons = Array.from(group.querySelectorAll('button'));
-  const select = /** @type {HTMLSelectElement | null} */ (document.getElementById('reading-mode-select'));
+  const select = /** @type {HTMLSelectElement | null} */ (document.querySelector('.toc-mode select'));
   const originals = /** @type {NodeListOf<HTMLDetailsElement>} */ (body.querySelectorAll(':scope > details[data-reading]'));
 
   const stored = () => {
@@ -35,15 +35,19 @@
     const before = blocks[reading]?.getBoundingClientRect().top || 0;
     apply(mode);
     if (reading >= 0) {
-      // The passage itself may now be hidden: its other language is beside it,
-      // after a translation and before an original.
-      const current = /** @type {Element} */ (blocks[reading]);
-      const following = blocks.slice(reading).find(visible), preceding = blocks.slice(0, reading).reverse().find(visible);
-      const isOriginal = current.matches('details');
-      // A closed original is only a label, so return to its translation.
-      const stays = visible(current) && !(isOriginal && mode === 'folded');
-      const place = stays ? current : isOriginal ? preceding || following : following || preceding;
-      const top = place === current ? before : Math.max(before, line);
+      // The passage may now be hidden or only a closed label. Go to its other
+      // language: from an original to the first block of its translation, from a
+      // translation to the original after it.
+      const current = /** @type {HTMLElement} */ (blocks[reading]);
+      const closed = current instanceof HTMLDetailsElement && !current.open;
+      /** @type {Element | undefined} */
+      let place = current;
+      if (current.dataset.reading === 'paired' && closed) {
+        let first = reading;
+        while (blocks[first - 1]?.matches('[data-translation]')) first--;
+        place = blocks[first];
+      } else if (!visible(current)) place = blocks.slice(reading).find(visible);
+      const top = place === current && !closed ? before : Math.max(before, line);
       if (place) scrollBy({top: place.getBoundingClientRect().top - top, behavior: 'instant'});
     }
     try { localStorage.setItem('reading-mode', mode); } catch { /* Keep the choice for this page. */ }
@@ -52,6 +56,7 @@
   buttons.forEach(button => button.addEventListener('click', () => choose(button.value)));
   select?.addEventListener('change', () => choose(select.value));
   group.hidden = false;
-  if (select?.parentElement) select.parentElement.hidden = false;
+  const compact = /** @type {HTMLElement | null} */ (document.querySelector('.toc-mode'));
+  if (compact) compact.hidden = false;
   apply(stored());
 })();
