@@ -177,7 +177,7 @@ top of the window. The browser remembers it (`reading-mode`).
 - English that appears only once, without a disclosure, stays visible in every
   mode. PureSubs writes `（未翻译）` alone in a paragraph above such a passage.
 - An English original with no translation before it (none, only a speaker label,
-  or English that repeats little of it) stays visible in every mode; "Chinese only" shows it folded.
+  or English that repeats little of it, even with a term explained in Chinese) stays visible in every mode; "Chinese only" shows it folded.
 - An article keeps the former folds and the expand-all button when its pairs
   are not reliable: an unclosed or nested original, a heading inside an
   original, an unstated language, or English originals for less than 80% of its
@@ -187,7 +187,7 @@ top of the window. The browser remembers it (`reading-mode`).
   English over Norwegian, Spanish or Hindi.
 
 Fixed input: content commit `75cecc7f`, site baseline `88b2228`. Of 4,511
-articles with originals, 4,208 offer the modes and 303 keep the former control.
+articles with originals, 4,206 offer the modes and 305 keep the former control.
 All 19,710 pages are equal to the baseline after removal of the new controls,
 the new attributes and the former expand-all control. A short earlier Chinese
 paragraph without an original can still count with the next pair, and "English

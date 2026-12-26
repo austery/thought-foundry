@@ -37,8 +37,10 @@ const hanCount = (value: string): number => value.match(/\p{Script=Han}/gu)?.len
 const wordCount = (value: string): number => value.match(/[A-Za-z]+/g)?.length ?? 0;
 /** A speaker label ("[Speaker 1]:", "主持人：") is not part of what is said. */
 const withoutLabel = (value: string): string => value.trim().replace(/\[speaker[^\]]*\]/gi,'')
-  .replace(/^\s*(?:[^:：，。,.?？!！\p{Script=Han}]{1,40}|[^:：，。,.?？!！]{1,12})?[:：]\s*/u,'');
+  .replace(/^\s*(?:(?:\b(?:Dr|Mrs?|Ms|Prof|Jr|Sr|St|[A-Z])\.|[^:：，。,.?？!！\p{Script=Han}]){1,40}|[^:：，。,.?？!！]{1,12})?[:：]\s*/u,'');
 const hanSaid = (value: string): number => hanCount(withoutLabel(value));
+/** English that only explains a term in Chinese is not a translation; a Chinese sentence can hold names. */
+const isChinese = (value: string): boolean => hanSaid(value) > 0 && hanSaid(value) * 2 >= wordCount(withoutLabel(value));
 const letters = (value: string): string => value.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 /** Most letter pairs of a short text also occur in the other one: "Wonderfy" and "Wonderfi". */
 const soundsLike = (text: string, other: string): boolean => {
@@ -49,13 +51,13 @@ const soundsLike = (text: string, other: string): boolean => {
 /** Text without Chinese is a translation only when it repeats most of the original, or is a name spelled another way. */
 const translates = (passage: string, original: string): boolean => {
   const said = withoutLabel(passage), source = withoutLabel(original);
-  if (letters(said) === '' || hanCount(said) > 0) return letters(said) !== '';
-  const repeats = letters(source).includes(letters(said));
+  if (letters(said) === '' || isChinese(passage)) return letters(said) !== '';
+  const repeats = letters(source).includes(letters(said.replace(/\p{Script=Han}/gu,'')));
   // One name out of a longer original leaves the rest without a translation.
   return wordCount(source) <= 10 ? repeats || soundsLike(said,source) : repeats && letters(said).length * 2 >= letters(source).length;
 };
 const isOtherEnglish = (passage: string, original: string): boolean =>
-  hanCount(passage) === 0 && letters(withoutLabel(passage)) !== '' && !letters(original).includes(letters(withoutLabel(passage)));
+  !isChinese(passage) && letters(withoutLabel(passage)) !== '' && !letters(original).includes(letters(withoutLabel(passage)));
 const commonEnglish = new Set('a and are as be but can do from have if in is it just like my not of on or so that the there they this to was we what with you your'.split(' '));
 /** Some published labels say English over Norwegian or Russian. A short text cannot show it by its common words. */
 const isEnglish = (value: string): boolean => {
@@ -90,7 +92,7 @@ function markLanguages($: Document, body: string): boolean {
     const block = $(node), blockText = node.type === 'comment' ? '' : block.text().trim();
     // PureSubs writes this line above English that it could not translate.
     if (blockText === '（未翻译）') {endPassage(); untranslated = true; return;}
-    if (untranslated && node.type === 'tag' && !block.is('details,h1,h2,h3,h4,h5,h6,hr') && !hanCount(blockText)) return;
+    if (untranslated && node.type === 'tag' && !block.is('details,h1,h2,h3,h4,h5,h6,hr') && !isChinese(blockText)) return;
     if (blockText) untranslated = false;
     if (node.type !== 'tag') {
       // Loose text cannot carry an attribute; keep it and its neighbours visible.

@@ -95,6 +95,10 @@ test('only a real translation pairs with an original; labels, images and earlier
  const diagram=marks(`${good}<p>译文在图的前面。</p><pre>cluster -> node</pre>${original('The text before the diagram.')}`);
  assert.deepEqual(diagram.originals,['paired','paired']);
  assert.equal(diagram.html('pre[data-translation]').length,0);
+ // An English summary that explains one term in Chinese, as in a published note.
+ assert.equal(marks(`<p>Net worth (真实净资产) is what remains after all debts are paid, and it is not income.</p>${original('A much longer English original. '.repeat(9))}`).modes,0);
+ const doctor=marks(`<p>说得很有道理，非常感谢你。</p>${original('Dr. Kafaya Tawa Shafala: Perfect sense. Perfect sense. Thank you very much.')}`);
+ assert.deepEqual([doctor.modes,...doctor.originals],[1,'paired']);
  // Chinese only in the speaker labels is not a Chinese article.
  assert.equal(marks(`<p>主持人: Welcome to the show.</p>${original('Host: Welcome to the show.')}`).modes,0);
  const longer='AMD. Now we have four more questions from the audience, and we will take them one by one today.';
@@ -113,7 +117,7 @@ test('only a real translation pairs with an original; labels, images and earlier
 });
 test('English without a disclosure stays visible in every mode before a normal pair',()=>{
  const pair=`<p>这是一段已经翻译好的中文内容。</p>${original('This passage was translated.')}`;
- for (const single of ['<p>（未翻译）</p><p><strong>[Speaker 1]</strong>: The exact English passage.</p><p>It has two paragraphs.</p>','<p>Emma Stone.</p>']) {
+ for (const single of ['<p>（未翻译）</p><p><strong>[Speaker 1]</strong>: The exact English passage.</p><p>It has two paragraphs.</p>','<p>（未翻译）</p><p><strong>主持人</strong>: I never said that.</p>','<p>Emma Stone.</p>']) {
   const result=marks(pair+single+pair);
   assert.equal(result.modes,1);
   assert.deepEqual(result.zh,Array(2).fill('这是一段已经翻译好的中文内容。'));
