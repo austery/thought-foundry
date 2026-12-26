@@ -156,3 +156,39 @@ full build on 2026-11-30 measured the exports at 504.6 MB (decimal) in 12,269
 files, about 28% of the output.
 The original-language toggle remains available on articles with original
 disclosures.
+
+## 2026-12-25 reading modes
+
+An article with Chinese and English offers four modes: English folded (the
+default, as before), Chinese only, both, English only. The buttons are above
+the article; the chapter column, or the chapter bar on a phone, holds the same
+choice while reading. Without a chapter column, the buttons themselves stay at the
+top of the window. The browser remembers it (`reading-mode`).
+
+- `finishReadingPage` marks the languages with attributes and hides nothing, so
+  search and readers without JavaScript see the page as before.
+- An original belongs to all blocks between it and the previous heading, rule or
+  disclosure. Earlier blocks are left out while the passage has more than three
+  Han characters per English word (plus five): published pairs have a median of
+  1.4, and 98% are under 2.4. A single block may have four per word plus forty,
+  because it can explain a term. Speaker labels do not count.
+- A block that holds a heading, a disclosure or media, or a code block without
+  Chinese, is never marked, so no mode hides a chapter target or a picture.
+- English that appears only once, without a disclosure, stays visible in every
+  mode. PureSubs writes `（未翻译）` alone in a paragraph above such a passage.
+- An English original with no translation before it (none, only a speaker label,
+  or English that repeats little of it, even with a term explained in Chinese) stays visible in every mode; "Chinese only" shows it folded.
+- An article keeps the former folds and the expand-all button when its pairs
+  are not reliable: an unclosed or nested original, a heading inside an
+  original, an unstated language, or English originals for less than 80% of its
+  Chinese text (counted in Han characters outside headings). An original is not
+  English when most of its letters are not Latin, or when it has 12 or more words
+  and at most 10% of them are common English words: some published labels say
+  English over Norwegian, Spanish or Hindi.
+
+Fixed input: content commit `75cecc7f`, site baseline `88b2228`. Of 4,511
+articles with originals, 4,206 offer the modes and 305 keep the former control.
+All 19,710 pages are equal to the baseline after removal of the new controls,
+the new attributes and the former expand-all control. A short earlier Chinese
+paragraph without an original can still count with the next pair, and "English
+only" then hides it.
