@@ -97,6 +97,12 @@ test('only a real translation pairs with an original; labels, images and earlier
  assert.equal(diagram.html('pre[data-translation]').length,0);
  // Chinese only in the speaker labels is not a Chinese article.
  assert.equal(marks(`<p>主持人: Welcome to the show.</p>${original('Host: Welcome to the show.')}`).modes,0);
+ const longer='AMD. Now we have four more questions from the audience, and we will take them one by one today.';
+ assert.deepEqual(marks(`${good}<p>Amit: AMD。</p>${original(`Amit: ${longer}`)}`).originals,['paired','unpaired']);
+ // The name of the speaker does not make a short answer longer.
+ const answer=marks(`${good.repeat(9)}<hr><p>${'这句话回答的是上一个问题而不是下面这个很短的回答'.repeat(2)}</p>${original('BOZOMA SAINT JOHN: Yes.')}`);
+ assert.equal(answer.originals.at(-1),'unpaired');
+ assert.equal(marks(`${good}<p>主持人: 是的。</p>${original('主持人: Yes.')}`).originals.at(-1),'paired');
  const laughter=marks(`${good}<p>[笑声]</p>${original('[laughter]')}`);
  assert.deepEqual(laughter.originals,['paired','paired']);
  const stray=marks(`${good}<p>八个汉字没有原文。</p><p>你好</p>${original('Hello.')}`);
@@ -104,6 +110,15 @@ test('only a real translation pairs with an original; labels, images and earlier
  assert.equal(stray.zh.length,2);
  // Counted honestly, most of this article has no original.
  assert.equal(marks(`<p>八个汉字没有原文。</p><p>你好</p>${original('Hello.')}`).modes,0);
+});
+test('English without a disclosure stays visible in every mode before a normal pair',()=>{
+ const pair=`<p>这是一段已经翻译好的中文内容。</p>${original('This passage was translated.')}`;
+ for (const single of ['<p>（未翻译）</p><p><strong>[Speaker 1]</strong>: The exact English passage.</p><p>It has two paragraphs.</p>','<p>Emma Stone.</p>']) {
+  const result=marks(pair+single+pair);
+  assert.equal(result.modes,1);
+  assert.deepEqual(result.zh,Array(2).fill('这是一段已经翻译好的中文内容。'));
+  assert.deepEqual(result.originals,['paired','paired']);
+ }
 });
 test('a quotation that holds a heading or an original is never hidden as one translation',()=>{
  const long=`<p>${'这是一段已经翻译好的中文内容。'.repeat(4)}</p>${original('This passage was translated and it is long enough for the page. '.repeat(3))}`;

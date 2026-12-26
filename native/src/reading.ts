@@ -46,12 +46,16 @@ const soundsLike = (text: string, other: string): boolean => {
   const pairs = Array.from({length:Math.max(0,said.length - 1)},(_,i)=>said.slice(i,i + 2));
   return pairs.length > 0 && pairs.filter(pair=>heard.includes(pair)).length > pairs.length / 2;
 };
-/** Text without Chinese is a translation only when it repeats the original, or is a name spelled another way. */
+/** Text without Chinese is a translation only when it repeats most of the original, or is a name spelled another way. */
 const translates = (passage: string, original: string): boolean => {
   const said = withoutLabel(passage), source = withoutLabel(original);
-  return letters(said) !== '' && (hanCount(said) > 0 || letters(source).includes(letters(said)) ||
-    (wordCount(source) <= 10 && soundsLike(said,source)));
+  if (letters(said) === '' || hanCount(said) > 0) return letters(said) !== '';
+  const repeats = letters(source).includes(letters(said));
+  // One name out of a longer original leaves the rest without a translation.
+  return wordCount(source) <= 10 ? repeats || soundsLike(said,source) : repeats && letters(said).length * 2 >= letters(source).length;
 };
+const isOtherEnglish = (passage: string, original: string): boolean =>
+  hanCount(passage) === 0 && letters(withoutLabel(passage)) !== '' && !letters(original).includes(letters(withoutLabel(passage)));
 const commonEnglish = new Set('a and are as be but can do from have if in is it just like my not of on or so that the there they this to was we what with you your'.split(' '));
 /** Some published labels say English over Norwegian or Russian. A short text cannot show it by its common words. */
 const isEnglish = (value: string): boolean => {
@@ -77,21 +81,27 @@ function markLanguages($: Document, body: string): boolean {
   if (!$('details[data-original="en"]').length || $('details[data-original="und"]').length || hasBrokenOriginals($,body)) return false;
   type Block = ReturnType<typeof $>;
   const translations: Block[] = [], paired: Block[] = [], unpaired: Block[] = [];
-  let passage: Block[] = [], translated = 0, alone = 0;
+  let passage: Block[] = [], translated = 0, alone = 0, untranslated = false;
   const endPassage = (): void => {
     for (const block of passage) alone += hanSaid(block.text());
     passage = [];
   };
   $.root().contents().each((_,node)=>{
     const block = $(node), blockText = node.type === 'comment' ? '' : block.text().trim();
+    // PureSubs writes this line above English that it could not translate.
+    if (blockText === '（未翻译）') {endPassage(); untranslated = true; return;}
+    if (untranslated && node.type === 'tag' && !block.is('details,h1,h2,h3,h4,h5,h6,hr') && !hanCount(blockText)) return;
+    if (blockText) untranslated = false;
     if (node.type !== 'tag') {
       // Loose text cannot carry an attribute; keep it and its neighbours visible.
       if (blockText) {endPassage(); alone += hanCount(blockText);}
     } else if (block.is('details')) {
       const original = block.contents().not('summary').text();
       // Some published labels say English over a Chinese passage.
-      const words = wordCount(original);
-      if (block.is('[data-original="en"]') && hanCount(original) <= words) {
+      const spoken = withoutLabel(original), words = wordCount(spoken);
+      if (block.is('[data-original="en"]') && hanCount(spoken) <= words) {
+        // English that appears only once, without a disclosure, is not part of this translation.
+        while (passage.length > 1 && isOtherEnglish(passage[0]!.text(),original)) passage.shift();
         let han = passage.reduce((sum,part)=>sum + hanSaid(part.text()),0);
         while (passage.length && !(passage.length > 1 ? canTranslate : canExplain)(han,words)) {
           const earlier = hanSaid(passage.shift()!.text());
@@ -100,7 +110,7 @@ function markLanguages($: Document, body: string): boolean {
         if (!passage.some(part=>translates(part.text().trim(),original))) endPassage();
         (passage.length ? paired : unpaired).push(block);
         const said = passage.reduce((sum,part)=>sum + hanSaid(part.text()),0);
-        if (isEnglish(original)) translated += said; else alone += said;
+        if (isEnglish(spoken)) translated += said; else alone += said;
         translations.push(...passage); passage = [];
       } else {endPassage(); alone += hanCount(original);}
     } else if (block.is('h1,h2,h3,h4,h5,h6,hr')) endPassage();

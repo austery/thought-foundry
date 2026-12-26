@@ -35,7 +35,9 @@
     if (!block.matches('[data-translation], [data-reading="paired"]')) return {own: [block], other: []};
     let first = index, last = index;
     while (last < blocks.length && !blocks[last]?.matches('details')) last++;
-    while (blocks[first - 1]?.matches('[data-translation]')) first--;
+    // The build leaves a code block between the paragraphs of a passage unmarked.
+    while (blocks[first - 1]?.matches('[data-translation], pre')) first--;
+    while (!blocks[first]?.matches('[data-translation], details')) first++;
     const chinese = blocks.slice(first, last), english = blocks.slice(last, last + 1);
     return index === last ? {own: english, other: chinese} : {own: chinese, other: english};
   };

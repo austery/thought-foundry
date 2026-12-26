@@ -173,10 +173,11 @@ top of the window. The browser remembers it (`reading-mode`).
   1.4, and 98% are under 2.4. A single block may have four per word plus forty,
   because it can explain a term. Speaker labels do not count.
 - A block that holds a heading, a disclosure or media, or a code block without
-  Chinese, is never marked, so no mode
-  hides a chapter target or a picture.
+  Chinese, is never marked, so no mode hides a chapter target or a picture.
+- English that appears only once, without a disclosure, stays visible in every
+  mode. PureSubs writes `（未翻译）` alone in a paragraph above such a passage.
 - An English original with no translation before it (none, only a speaker label,
-  or different English text) stays visible in every mode; "Chinese only" shows it folded.
+  or English that repeats little of it) stays visible in every mode; "Chinese only" shows it folded.
 - An article keeps the former folds and the expand-all button when its pairs
   are not reliable: an unclosed or nested original, a heading inside an
   original, an unstated language, or English originals for less than 80% of its
