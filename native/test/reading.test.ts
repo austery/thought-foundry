@@ -151,7 +151,7 @@ test('template markers quoted in an article stay content',()=>{
 test('marks where the speaker changes and takes the caption sign out of the text',()=>{
  const body=(html: string): string=>load(finishReadingPage(page(html)))('.article-body').html()!.replace(/<!--.*?-->/g,'');
  assert.equal(body('<p>&gt;&gt; 甲 <em>x</em></p><p>乙</p>'),'<p data-turn="new">甲 <em>x</em></p><p>乙</p>');
- assert.equal(body('<p><strong>&gt;&gt;</strong>: 甲</p><p><strong>&gt;&gt; Tracy:</strong> Yes.</p><p><code>&gt;&gt;</code>：乙</p><p>&gt;&gt; <strong>[&gt;&gt;]</strong>: 丙</p>'),
+ assert.equal(body('<p><strong>&gt;&gt;</strong>: 甲</p><p><strong>&gt;&gt; Tracy:</strong> Yes.</p><p><code>&gt;&gt;</code> 乙</p><p>&gt;&gt; <strong>[&gt;&gt;]</strong>: 丙</p>'),
   '<p data-turn="new">甲</p><p data-turn="new"><strong>Tracy:</strong> Yes.</p><p data-turn="new">乙</p><p data-turn="new">丙</p>');
  // Raw text has no paragraphs, so each line that starts a turn becomes a block.
  assert.equal(body('<details><summary>Original</summary>\n&gt;&gt; One <b>two</b>\nthree\n&gt;&gt; A &lt;i&gt; &amp; B\n</details>\n&gt;&gt; 丙'),
@@ -160,8 +160,15 @@ test('marks where the speaker changes and takes the caption sign out of the text
   '<details><summary>Original</summary><span data-turn="same">Lead\n</span><span data-turn="new">Reply</span></details>');
  assert.equal(body('<blockquote><p>&gt;&gt; A\n&gt;&gt; B</p></blockquote><p>&gt;&gt;</p>'),
   '<blockquote><p><span data-turn="new">A\n</span><span data-turn="new">B</span></p></blockquote>');
- const unchanged='<p>return\n&gt;&gt; interest</p><p>a &gt;&gt; b</p><p>&gt;&gt;&gt; three</p><pre>&gt;&gt; code</pre><h2 id="h" data-reading-heading="">&gt;&gt; title</h2>';
+ // Bold signs on consecutive lines, and the asterisks that raw HTML text keeps.
+ assert.equal(body('<p><strong>&gt;&gt;</strong>: A\n<strong>&gt;&gt;</strong>: B</p>'),'<p><span data-turn="new">A\n</span><span data-turn="new">B</span></p>');
+ assert.equal(body('<details><summary>Original</summary>\n**&gt;&gt;**: A\n**&gt;&gt; Tracy:** B</details>'),
+  '<details><summary>Original</summary>\n<span data-turn="new">A\n</span><span data-turn="new">**Tracy:** B</span></details>');
+ assert.equal(body('<blockquote><p>Intro\n&gt;&gt; A</p></blockquote>'),'<blockquote><p><span data-turn="same">Intro\n</span><span data-turn="new">A</span></p></blockquote>');
+ assert.equal(load(body('<p>&gt;&gt; <!-- note --> Keep.</p><p>Keep <!-- note --> &gt;&gt;</p>')).text().includes('Keep.Keep'),true);
+ const unchanged='<p><code>&gt;&gt; 2</code> shifts</p><p><code>&gt;&gt;</code></p><p>return\n&gt;&gt; interest</p><p>a &gt;&gt; b</p><p>&gt;&gt;&gt; three</p><pre>&gt;&gt; code</pre><h2 id="h" data-reading-heading="">&gt;&gt; title</h2>';
  assert.equal(body(unchanged),unchanged);
- const pair=(chinese: string)=>load(finishReadingPage(page(`<p>${chinese}</p>${original('&gt;&gt; Hello, everyone, and welcome.')}`)))('[data-reading="paired"][data-turn-shown]').length;
- assert.deepEqual([pair('&gt;&gt; 大家好，欢迎收看。'),pair('大家好，欢迎收看。')],[1,0]);
+ const shown=(chinese: string, english: string)=>load(finishReadingPage(page(chinese+original(english))))('[data-reading="paired"][data-turn-shown]').length;
+ const zh='<p>&gt;&gt; 大家好，欢迎收看。</p>', en='<p>&gt;&gt; Hello, everyone, and welcome.</p>';
+ assert.deepEqual([shown(zh,en),shown(zh+zh,en+en),shown(zh,en+en),shown('<p>大家好，欢迎收看。</p>',en)],[1,1,0,0]);
 });

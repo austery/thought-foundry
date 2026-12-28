@@ -200,18 +200,19 @@ reads it as two nested quotations and drew two vertical lines. The owner chose o
 thin line beside the paragraph and no sign in the text. `escapeProse` keeps
 Markdown from reading the sign; `finishReadingPage` then removes it and marks the
 turn with `data-turn`. Lines of raw HTML text become one block per turn. The forms
-`**>>**:`, `**[>>]**:`, `` `>>`: `` and `**>> Name:**` count as well. Side by side,
-the English has no line of its own when the Chinese above it already shows the change.
+`**>>**:`, `**[>>]**:`, `` `>>` `` and `**>> Name:**` count as well. Side by side,
+the English
+has no lines of its own when the Chinese above it shows at least as many changes.
 `> quote`, `> > nested`, `>>>`, code, and `>>` inside a line do not change.
 
 Fixed input: content commit `5693293c`, site baseline `e4e175ab`. Of 19,808
-pages, 18,726 are byte-identical and 1,082 change; they hold 148,979 marked turns.
+pages, 18,542 are byte-identical and 1,266 change; they hold 149,130 marked turns.
 Headings and everything outside the article body are equal, and no article gains
-or loses the reading modes. Apart from the signs, the text is equal in 1,069 of
+or loses the reading modes. Apart from the signs, the text is equal in 1,253 of
 them. In ten, a number that opened a turn (`>> 37. How long…`) was lost as a list
 number and shows again. One note (`pZWPq_ZAmM4`) prefixes list items with `>>`;
 they show as text lines. In two, only the `[>>]:` signs differ.
 
 Known limits: two notes (`sC2GNDZbWq0`, `T626U7vTuso`) write `> >` with a space,
-which is a real nested quotation and keeps two lines. In 174 notes a `>>` in the
-middle of a line stays visible, as before.
+which is a real nested quotation and keeps two lines. In about 360 pages a `>>` in the
+middle of a line (`Host: >> text`) stays visible, as before.

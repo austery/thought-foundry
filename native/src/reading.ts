@@ -132,7 +132,9 @@ function markLanguages($: Document, body: string): boolean {
 }
 
 const inlineTags = new Set('a abbr b bdi bdo br cite code del dfn em font i img ins kbd mark q s samp small span strike strong sub sup time tt u var wbr'.split(' '));
-const speakerSign = /^\s*(?:>>(?!>)|\[>>\])\s*/;
+// Raw HTML text keeps the asterisks of "**>>**: text" and "**>> Name:** text".
+const speakerSign = /^\s*(\*\*)?(?:>>(?!>)|\[>>\])(\*\*)?(?:\s*[:：])?\s*/;
+const turnLine = /(?<=\n)(?=[ \t]*(?:\*\*)?(?:>>(?!>)|\[>>\]))/;
 
 /**
  * Captions write ">>" where the speaker changes. Take the sign out of the text and
@@ -141,14 +143,20 @@ const speakerSign = /^\s*(?:>>(?!>)|\[>>\])\s*/;
  */
 function markSpeakerTurns($: Document): void {
   type Node = ReturnType<ReturnType<Document['root']>['contents']>[number];
-  const isInline = (node: Node): boolean => node.type === 'text' || (node.type === 'tag' && inlineTags.has(node.name));
+  const isInline = (node: Node): boolean => node.type === 'text' || node.type === 'comment' || (node.type === 'tag' && inlineTags.has(node.name));
   const text = (nodes: Node[]): string => nodes.map(node=>$(node).text()).join('');
+  const withoutSign = (value: string): string => value.replace(speakerSign,(_,open?: string,close?: string)=>open && !close ? open : '');
+  const changesSpeaker = (nodes: Node[]): boolean => {
+    const first = nodes.findIndex(node=>$(node).text().trim());
+    if (first < 0 || !speakerSign.test(text(nodes))) return false;
+    // One published note writes the sign as "`>>` text"; other code is not a sign.
+    return !$(nodes[first]!).is('code') || ($(nodes[first]!).text().trim() === '>>' && text(nodes.slice(first + 1)).trim() !== '');
+  };
   /** Remove a leading sign, also from "**>>**: text", "**[>>]**: text" and "**>> Name:** text". */
   const removeSign = (nodes: Node[]): void => {
     let first = nodes.find(node=>$(node).text().trim());
     while (first && first.type === 'tag') {
-      const content = $(first).text();
-      if (content.replace(speakerSign,'') === '') {
+      if (withoutSign($(first).text()) === '') {
         const next = nodes[nodes.indexOf(first) + 1];
         $(first).remove();
         if (next?.type === 'text') next.data = next.data.replace(/^\s*[:：]?\s*/,'');
@@ -156,16 +164,20 @@ function markSpeakerTurns($: Document): void {
       }
       first = $(first).contents().get().find(node=>$(node).text().trim());
     }
-    if (first?.type === 'text') first.data = first.data.replace(speakerSign,'');
+    if (first?.type === 'text') first.data = withoutSign(first.data);
   };
-  const markRun = (parent: ReturnType<typeof $>, run: Node[]): void => {
-    const starts = speakerSign.test(text(run));
+  const markRun = (parent: ReturnType<typeof $>, run: Node[], fillsParent: boolean): void => {
     // Elsewhere a line can start with ">>" in the middle of a sentence.
-    if (!starts && !parent.closest('details').length) return;
+    if (!changesSpeaker(run) && !parent.closest('details,blockquote,li').length) return;
     const turns: Node[][] = [[]];
-    for (const node of run) {
-      if (node.type !== 'text') {turns.at(-1)!.push(node); continue;}
-      const [head = '', ...lines] = node.data.split(/(?<=\n)(?=[ \t]*>>(?!>))/);
+    run.forEach((node,index)=>{
+      if (node.type !== 'text') {
+        const previous = run[index - 1];
+        if (previous?.type === 'text' && /\n[ \t]*$/.test(previous.data) && changesSpeaker(run.slice(index))) turns.push([]);
+        turns.at(-1)!.push(node);
+        return;
+      }
+      const [head = '', ...lines] = node.data.split(turnLine);
       node.data = head;
       turns.at(-1)!.push(node);
       let last: Node = node;
@@ -174,23 +186,21 @@ function markSpeakerTurns($: Document): void {
         const next: Node = $('<p></p>').text(line).contents().insertAfter($(last)).get(0)!;
         turns.push([next]); last = next;
       }
-    }
+    });
     const spoken = turns.filter(turn=>text(turn).trim());
-    if (!spoken.some(turn=>speakerSign.test(text(turn)))) return;
-    const whole = parent.is('p') && spoken.length === 1;
+    if (!spoken.some(changesSpeaker)) return;
+    const whole = fillsParent && parent.is('p') && spoken.length === 1;
     for (const turn of spoken) {
-      const changes = speakerSign.test(text(turn));
+      const changes = changesSpeaker(turn);
       let kept = turn;
       // Some captions repeat the sign: ">> >> text".
-      for (let before = ''; speakerSign.test(text(kept)) && text(kept) !== before;) {
+      for (let before = ''; changesSpeaker(kept) && text(kept) !== before;) {
         before = text(kept); removeSign(kept); kept = kept.filter(node=>node.parent);
       }
       if (!text(kept).trim() && !$(kept).is('img') && !$(kept).find('img').length) {
         if (whole) parent.remove(); else $(kept).remove();
       } else if (whole) parent.attr('data-turn','new');
-      else {
-        $('<span></span>').attr('data-turn',changes ? 'new' : 'same').insertBefore($(kept[0]!)).append($(kept));
-      }
+      else $('<span></span>').attr('data-turn',changes ? 'new' : 'same').insertBefore($(kept[0]!)).append($(kept));
     }
   };
   $('*').add($.root()).each((_,element)=>{
@@ -203,12 +213,12 @@ function markSpeakerTurns($: Document): void {
       if (isInline(node)) run.push(node);
       else runs.push(run = []);
     }
-    for (const nodes of runs) if (text(nodes).includes('>>')) markRun(parent,nodes);
+    for (const nodes of runs) if (text(nodes).includes('>>')) markRun(parent,nodes,runs.length === 1);
   });
-  // Side by side, one line is enough when the translation already shows the change.
+  // Side by side, the lines of the translation are enough when it shows as many changes.
   $('details[data-reading="paired"]').each((_,element)=>{
-    const original = $(element), translation = original.prevUntil(':not([data-translation])');
-    if (translation.filter('[data-turn="new"]').length || translation.find('[data-turn="new"]').length) original.attr('data-turn-shown','');
+    const original = $(element), translation = original.prevUntil(':not([data-translation])'), mark = '[data-turn="new"]';
+    if (translation.filter(mark).length + translation.find(mark).length >= original.find(mark).length) original.attr('data-turn-shown','');
   });
 }
 

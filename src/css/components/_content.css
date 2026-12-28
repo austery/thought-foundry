@@ -34,8 +34,10 @@
 .article-body:not([data-mode="both"], [data-mode="en"]) [data-turn="new"]:is(details *) { margin-left: 0; }
 .article-body span[data-turn] { display: block; }
 .article-body span[data-turn] + span[data-turn] { margin-top: 1em; }
-/* The Chinese above already shows this change. */
-[data-mode="both"] > [data-turn-shown] > summary + [data-turn="new"] { margin-left: 0; padding-left: 0; border-left: 0; }
+/* The Chinese above already shows these changes. */
+[data-mode="both"] > [data-turn-shown] [data-turn="new"] { margin-left: 0; padding-left: 0; border-left: 0; }
+/* The two columns leave too little space beside the text for the line. */
+@media (min-width: 993px) and (max-width: 1040px) { .article-body [data-turn="new"] { margin-left: 0; } }
 @media (max-width: 992px) { .main-content { padding-top: 32px; } }
 @media (max-width: 768px) {
   .reading-mode { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
