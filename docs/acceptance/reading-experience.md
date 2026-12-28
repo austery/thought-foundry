@@ -192,3 +192,27 @@ All 19,710 pages are equal to the baseline after removal of the new controls,
 the new attributes and the former expand-all control. A short earlier Chinese
 paragraph without an original can still count with the next pair, and "English
 only" then hides it.
+
+## 2026-12-28 speaker changes
+
+Captions mark a change of speaker with `>>` at the start of a paragraph. Markdown
+reads it as two nested quotations and drew two vertical lines. The owner chose one
+thin line beside the paragraph and no sign in the text. `escapeProse` keeps
+Markdown from reading the sign; `finishReadingPage` then removes it and marks the
+turn with `data-turn`. Lines of raw HTML text become one block per turn. The forms
+`**>>**:`, `**[>>]**:`, `` `>>` `` and `**>> Name:**` count as well. A sign
+alone in its paragraph marks the next one, and `<br>` starts a line too. Side by
+side, the English has no lines of its own when the Chinese above it shows at least
+as many changes. `> quote`, `> > nested`, `>>>`, code, and `>>` inside a line do not change.
+
+Fixed input: content commit `5693293c`, site baseline `e4e175ab`. Of 19,808
+pages, 18,542 are byte-identical and 1,266 change; they hold 149,201 marked turns.
+Headings and everything outside the article body are equal, and no article gains
+or loses the reading modes. Apart from the signs, the text is equal in 1,253 of
+them. In ten, a number that opened a turn (`>> 37. How long…`) was lost as a list
+number and shows again. One note (`pZWPq_ZAmM4`) prefixes list items with `>>`;
+they show as text lines. In two, only the `[>>]:` signs differ.
+
+Known limits: two notes (`sC2GNDZbWq0`, `T626U7vTuso`) write `> >` with a space,
+which is a real nested quotation and keeps two lines. In about 360 pages a `>>` in the
+middle of a line (`Host: >> text`) stays visible, as before.

@@ -1,6 +1,6 @@
 import { publishedPodcastKey, podcastRedirects } from './podcast-publication.js';
 import { finishReadingPage } from './reading.js';
-import { escapeProseReferenceDefinitions } from './markdown.js';
+import { escapeProse } from './markdown.js';
 import { createXDiscovery } from './x-discovery.js';
 import { readX } from './x-reading.js';
 import { readFile, writeFile, mkdir, cp, stat, readdir, rename } from 'node:fs/promises';
@@ -139,7 +139,7 @@ export async function prepare(site: string, destination: string, cacheFile?: str
     const rendered: unknown = /\{[{%]/.test(article.body) ? await liquid.parseAndRender(article.body,context) : article.body;
     if (typeof rendered !== 'string') throw new Error(`Invalid Liquid result: ${article.source}`);
     if (rendered !== article.body) preprocessed.push(article.source);
-    const body = escapeProseReferenceDefinitions(escapeShortcodes(rendered));
+    const body = escapeProse(escapeShortcodes(rendered));
     await page(article.url,{view:'article',articleid:article.id,pagetitle:text(article.meta.title)},body);
   }
   const articleUrls = new Set(articles.map(article => article.url));

@@ -28,6 +28,16 @@
 [data-mode="both"] > [data-translation]:has(+ [data-reading]) { margin-bottom: 12px; }
 [data-mode="both"] > [data-reading] { color: var(--theme-text-secondary); font-size: .9375em; line-height: 1.7; }
 [data-mode="en"] > [data-reading] { line-height: 1.75; }
+/* The build replaces ">>" in captions with data-turn; a thin line shows where the speaker changes. */
+.article-body [data-turn="new"] { margin-left: -17px; padding-left: 14px; border-left: 3px solid var(--theme-accent); }
+.article-body details:not([data-reading]) [data-turn="new"],
+.article-body:not([data-mode="both"], [data-mode="en"]) [data-turn="new"]:is(details *) { margin-left: 0; }
+.article-body span[data-turn] { display: block; }
+.article-body span[data-turn] + span[data-turn] { margin-top: 1em; }
+/* The Chinese above already shows these changes. */
+[data-mode="both"] > [data-turn-shown] [data-turn="new"] { margin-left: 0; padding-left: 0; border-left: 0; }
+/* The two columns leave too little space beside the text for the line. */
+@media (min-width: 993px) and (max-width: 1040px) { .article-body [data-turn="new"] { margin-left: 0; } }
 @media (max-width: 992px) { .main-content { padding-top: 32px; } }
 @media (max-width: 768px) {
   .reading-mode { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
