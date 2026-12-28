@@ -200,13 +200,13 @@ reads it as two nested quotations and drew two vertical lines. The owner chose o
 thin line beside the paragraph and no sign in the text. `escapeProse` keeps
 Markdown from reading the sign; `finishReadingPage` then removes it and marks the
 turn with `data-turn`. Lines of raw HTML text become one block per turn. The forms
-`**>>**:`, `**[>>]**:`, `` `>>` `` and `**>> Name:**` count as well. Side by side,
-the English
-has no lines of its own when the Chinese above it shows at least as many changes.
-`> quote`, `> > nested`, `>>>`, code, and `>>` inside a line do not change.
+`**>>**:`, `**[>>]**:`, `` `>>` `` and `**>> Name:**` count as well. A sign
+alone in its paragraph marks the next one, and `<br>` starts a line too. Side by
+side, the English has no lines of its own when the Chinese above it shows at least
+as many changes. `> quote`, `> > nested`, `>>>`, code, and `>>` inside a line do not change.
 
 Fixed input: content commit `5693293c`, site baseline `e4e175ab`. Of 19,808
-pages, 18,542 are byte-identical and 1,266 change; they hold 149,130 marked turns.
+pages, 18,542 are byte-identical and 1,266 change; they hold 149,201 marked turns.
 Headings and everything outside the article body are equal, and no article gains
 or loses the reading modes. Apart from the signs, the text is equal in 1,253 of
 them. In ten, a number that opened a turn (`>> 37. How long…`) was lost as a list

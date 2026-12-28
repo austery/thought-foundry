@@ -166,9 +166,16 @@ test('marks where the speaker changes and takes the caption sign out of the text
   '<details><summary>Original</summary>\n<span data-turn="new">A\n</span><span data-turn="new">**Tracy:** B</span></details>');
  assert.equal(body('<blockquote><p>Intro\n&gt;&gt; A</p></blockquote>'),'<blockquote><p><span data-turn="same">Intro\n</span><span data-turn="new">A</span></p></blockquote>');
  assert.equal(load(body('<p>&gt;&gt; <!-- note --> Keep.</p><p>Keep <!-- note --> &gt;&gt;</p>')).text().includes('Keep.Keep'),true);
- const unchanged='<p><code>&gt;&gt; 2</code> shifts</p><p><code>&gt;&gt;</code></p><p>return\n&gt;&gt; interest</p><p>a &gt;&gt; b</p><p>&gt;&gt;&gt; three</p><pre>&gt;&gt; code</pre><h2 id="h" data-reading-heading="">&gt;&gt; title</h2>';
+ // A line break also starts a line; a bold sign within a line does not.
+ assert.equal(body('<details><summary>Original</summary><p>A?<br><br>&gt;&gt; B<br>c</p></details>'),
+  '<details><summary>Original</summary><p><span data-turn="same">A?<br></span><span data-turn="new">B<br>c</span></p></details>');
+ assert.equal(body('<details><summary>Original</summary>\n&gt;&gt; Host: <strong>&gt;&gt;</strong> A\n`&gt;&gt;` B</details>'),
+  '<details><summary>Original</summary>\n<span data-turn="new">Host: <strong>&gt;&gt;</strong> A\n</span><span data-turn="new">B</span></details>');
+ assert.equal(body('<p>&gt;&gt;</p>\n<p>A</p><p>B</p>'),'\n<p data-turn="new">A</p><p>B</p>');
+ assert.equal(body('<p><strong>&gt;&gt; <img src="a.png"></strong> A</p>'),'<p data-turn="new"><strong><img src="a.png"></strong> A</p>');
+ const unchanged='<p><strong><code>&gt;&gt; 2</code></strong> shifts</p><p><em><code>&gt;&gt;</code></em></p><p><code>&gt;&gt; 2</code> shifts</p><p><code>&gt;&gt;</code></p><p>return\n&gt;&gt; interest</p><p>a &gt;&gt; b</p><p>&gt;&gt;&gt; three</p><pre>&gt;&gt; code</pre><h2 id="h" data-reading-heading="">&gt;&gt; title</h2>';
  assert.equal(body(unchanged),unchanged);
  const shown=(chinese: string, english: string)=>load(finishReadingPage(page(chinese+original(english))))('[data-reading="paired"][data-turn-shown]').length;
  const zh='<p>&gt;&gt; 大家好，欢迎收看。</p>', en='<p>&gt;&gt; Hello, everyone, and welcome.</p>';
- assert.deepEqual([shown(zh,en),shown(zh+zh,en+en),shown(zh,en+en),shown('<p>大家好，欢迎收看。</p>',en)],[1,1,0,0]);
+ assert.deepEqual([shown(zh,en),shown(zh+zh,en+en),shown(zh+'<pre>diagram</pre>',en),shown(zh,en+en),shown('<p>大家好，欢迎收看。</p>',en)],[1,1,1,0,0]);
 });
