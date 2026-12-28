@@ -192,3 +192,19 @@ All 19,710 pages are equal to the baseline after removal of the new controls,
 the new attributes and the former expand-all control. A short earlier Chinese
 paragraph without an original can still count with the next pair, and "English
 only" then hides it.
+
+## 2026-12-28 speaker changes
+
+Captions mark a change of speaker with `>>` at the start of a paragraph. Markdown
+reads it as two nested quotations and drew two vertical lines. `escapeProse` now
+keeps it as text, inside and outside the original folds, and each speaker starts
+a paragraph. `> quote`, `> > nested`, `>>>`, code and raw HTML do not change.
+
+Fixed input: content commit `5693293c`, site baseline `e4e175ab`. Of 19,808
+pages, 18,947 are byte-identical and 861 change. In those, 75,935 nested
+quotations are gone and none is left; headings and everything outside the
+article body are equal. No article gains or loses the reading modes, and three
+more originals find their translation. The text is equal in 850 of them. In ten,
+a number that opened a turn (`>> 37. How long…`) was lost as a list number and
+shows again. One note (`pZWPq_ZAmM4`) prefixes list items with `>>`; they now
+show as text lines.

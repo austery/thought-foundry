@@ -50,6 +50,9 @@ function expandIndent(line: string, column: number): string {
 }
 
 const quoteMarker = /^ {0,3}>/;
+// Captions write a change of speaker as ">>". A nested quotation has a space: "> >".
+const speakerChange = /^ {0,3}>>(?!>)/;
+const underline = /^ {0,3}(?:=+|-+)[ \t]*$/;
 const listMarker = /^ {0,3}([*+-]|\d{1,9}[.)])(?=[ \t]|$)/;
 
 function readQuote(line: string, column: number): { line: string; column: number } | undefined {
@@ -120,8 +123,11 @@ function readDefinition(source: string, index: number, peek: (index: number) => 
   return end === undefined ? undefined : { destination, end };
 }
 
-export function escapeProseReferenceDefinitions(body: string): string {
-  // Goldmark consumes these lines as link reference definitions and drops the paragraph.
+/**
+ * Keep prose that Markdown would read as something else. Goldmark drops a paragraph
+ * that looks like a link reference definition, and nests a ">>" paragraph in two quotations.
+ */
+export function escapeProse(body: string): string {
   const lines = body.split(/(\r\n|[\r\n])/);
   const containers: Container[] = [];
   let fence: string | undefined;
@@ -131,11 +137,14 @@ export function escapeProseReferenceDefinitions(body: string): string {
 
   for (let index = 0; index < lines.length; index += 2) {
     const original = lines[index]!;
+    // Not inside ">>>", which is a quotation three levels deep.
+    const changesSpeaker = (rest: string): boolean => speakerChange.test(rest)
+      && !original.slice(0, original.length - rest.trimStart().length).endsWith('>');
     let line = expandIndent(original, 0);
     let column = 0;
     let depth = 0;
     for (const container of containers) {
-      const quote = container.kind === 'quote' ? readQuote(line, column) : undefined;
+      const quote = container.kind === 'quote' && !changesSpeaker(line) ? readQuote(line, column) : undefined;
       if (quote) {
         ({ line, column } = quote);
       } else if (container.kind === 'list' && (blank.test(line) || line.startsWith(' '.repeat(container.indent)))) {
@@ -160,7 +169,7 @@ export function escapeProseReferenceDefinitions(body: string): string {
       continue;
     }
 
-    while (true) {
+    while (!changesSpeaker(line)) {
       const quote = readQuote(line, column);
       const marker = thematicBreak.test(line) ? null : listMarker.exec(line);
       if (quote) {
@@ -186,6 +195,17 @@ export function escapeProseReferenceDefinitions(body: string): string {
       paragraph = undefined;
     }
 
+    if (changesSpeaker(line)) {
+      const start = original.length - line.trimStart().length;
+      // Each speaker starts a paragraph, and an underline below stays a rule.
+      const before = depth === 0 && paragraph ? '\n' : '';
+      const after = depth === 0 && underline.test(lines[index + 2] ?? '') ? '\n' : '';
+      lines[index] = before + original.slice(0, start) + '\\' + original.slice(start) + after;
+      containers.length = depth;
+      paragraph = after ? undefined : 'text';
+      changed = true;
+      continue;
+    }
     if (blank.test(line) || heading.test(line) || thematicBreak.test(line)
       || (paragraph === 'text' && depth === containers.length && /^ {0,3}=+[ \t]*$/.test(line))) {
       containers.length = depth;
