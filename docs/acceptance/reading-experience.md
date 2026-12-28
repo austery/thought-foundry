@@ -196,15 +196,22 @@ only" then hides it.
 ## 2026-12-28 speaker changes
 
 Captions mark a change of speaker with `>>` at the start of a paragraph. Markdown
-reads it as two nested quotations and drew two vertical lines. `escapeProse` now
-keeps it as text, inside and outside the original folds, and each speaker starts
-a paragraph. `> quote`, `> > nested`, `>>>`, code and raw HTML do not change.
+reads it as two nested quotations and drew two vertical lines. The owner chose one
+thin line beside the paragraph and no sign in the text. `escapeProse` keeps
+Markdown from reading the sign; `finishReadingPage` then removes it and marks the
+turn with `data-turn`. Lines of raw HTML text become one block per turn. The forms
+`**>>**:`, `**[>>]**:`, `` `>>`: `` and `**>> Name:**` count as well. Side by side,
+the English has no line of its own when the Chinese above it already shows the change.
+`> quote`, `> > nested`, `>>>`, code, and `>>` inside a line do not change.
 
 Fixed input: content commit `5693293c`, site baseline `e4e175ab`. Of 19,808
-pages, 18,947 are byte-identical and 861 change. In those, 75,935 nested
-quotations are gone and none is left; headings and everything outside the
-article body are equal. No article gains or loses the reading modes, and three
-more originals find their translation. The text is equal in 850 of them. In ten,
-a number that opened a turn (`>> 37. How long…`) was lost as a list number and
-shows again. One note (`pZWPq_ZAmM4`) prefixes list items with `>>`; they now
-show as text lines.
+pages, 18,726 are byte-identical and 1,082 change; they hold 148,979 marked turns.
+Headings and everything outside the article body are equal, and no article gains
+or loses the reading modes. Apart from the signs, the text is equal in 1,069 of
+them. In ten, a number that opened a turn (`>> 37. How long…`) was lost as a list
+number and shows again. One note (`pZWPq_ZAmM4`) prefixes list items with `>>`;
+they show as text lines. In two, only the `[>>]:` signs differ.
+
+Known limits: two notes (`sC2GNDZbWq0`, `T626U7vTuso`) write `> >` with a space,
+which is a real nested quotation and keeps two lines. In 174 notes a `>>` in the
+middle of a line stays visible, as before.

@@ -141,6 +141,7 @@ test('shows a speaker change as text and keeps real quotations', () => {
   // A reference definition behind the marker stays text as well.
   assert.equal(escapeProse('>> ' + speaker), '\\>> ' + speaker);
   const unchanged = ['> quote', '> > nested', '>>> three', 'a >> b', '    ' + turn, '~~~\n' + turn + '\n~~~',
-    '<p>\n' + turn + '\n</p>', '<details><summary>English</summary>\n>> Raw text.\n</details>'].join('\n\n');
+    '<p>\n' + turn + '\n</p>', '<details><summary>English</summary>\n>> Raw text.\n</details>',
+    '> ~~~\n>> code\n> ~~~'].join('\n\n');
   assert.equal(escapeProse(unchanged), unchanged);
 });

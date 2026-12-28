@@ -147,3 +147,21 @@ test('template markers quoted in an article stay content',()=>{
  assert.match(html,/before <!-- reader-modes:start --> after<\/p>/);
  assert.match(html,/<footer>Tools<\/footer>/);
 });
+
+test('marks where the speaker changes and takes the caption sign out of the text',()=>{
+ const body=(html: string): string=>load(finishReadingPage(page(html)))('.article-body').html()!.replace(/<!--.*?-->/g,'');
+ assert.equal(body('<p>&gt;&gt; 甲 <em>x</em></p><p>乙</p>'),'<p data-turn="new">甲 <em>x</em></p><p>乙</p>');
+ assert.equal(body('<p><strong>&gt;&gt;</strong>: 甲</p><p><strong>&gt;&gt; Tracy:</strong> Yes.</p><p><code>&gt;&gt;</code>：乙</p><p>&gt;&gt; <strong>[&gt;&gt;]</strong>: 丙</p>'),
+  '<p data-turn="new">甲</p><p data-turn="new"><strong>Tracy:</strong> Yes.</p><p data-turn="new">乙</p><p data-turn="new">丙</p>');
+ // Raw text has no paragraphs, so each line that starts a turn becomes a block.
+ assert.equal(body('<details><summary>Original</summary>\n&gt;&gt; One <b>two</b>\nthree\n&gt;&gt; A &lt;i&gt; &amp; B\n</details>\n&gt;&gt; 丙'),
+  '<details><summary>Original</summary>\n<span data-turn="new">One <b>two</b>\nthree\n</span><span data-turn="new">A &lt;i&gt; &amp; B\n</span></details>\n<span data-turn="new">丙</span>');
+ assert.equal(body('<details><summary>Original</summary>Lead\n&gt;&gt; Reply</details>'),
+  '<details><summary>Original</summary><span data-turn="same">Lead\n</span><span data-turn="new">Reply</span></details>');
+ assert.equal(body('<blockquote><p>&gt;&gt; A\n&gt;&gt; B</p></blockquote><p>&gt;&gt;</p>'),
+  '<blockquote><p><span data-turn="new">A\n</span><span data-turn="new">B</span></p></blockquote>');
+ const unchanged='<p>return\n&gt;&gt; interest</p><p>a &gt;&gt; b</p><p>&gt;&gt;&gt; three</p><pre>&gt;&gt; code</pre><h2 id="h" data-reading-heading="">&gt;&gt; title</h2>';
+ assert.equal(body(unchanged),unchanged);
+ const pair=(chinese: string)=>load(finishReadingPage(page(`<p>${chinese}</p>${original('&gt;&gt; Hello, everyone, and welcome.')}`)))('[data-reading="paired"][data-turn-shown]').length;
+ assert.deepEqual([pair('&gt;&gt; 大家好，欢迎收看。'),pair('大家好，欢迎收看。')],[1,0]);
+});

@@ -143,8 +143,9 @@ export function escapeProse(body: string): string {
     let line = expandIndent(original, 0);
     let column = 0;
     let depth = 0;
+    const inBlock = fence !== undefined || htmlEnd !== undefined;
     for (const container of containers) {
-      const quote = container.kind === 'quote' && !changesSpeaker(line) ? readQuote(line, column) : undefined;
+      const quote = container.kind === 'quote' && (inBlock || !changesSpeaker(line)) ? readQuote(line, column) : undefined;
       if (quote) {
         ({ line, column } = quote);
       } else if (container.kind === 'list' && (blank.test(line) || line.startsWith(' '.repeat(container.indent)))) {
